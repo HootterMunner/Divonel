@@ -46,18 +46,11 @@ function ribbonHTML(){
   }
 
   // ── USER (desktop saja) ──
-  let userBtn;
-  if(typeof sb !== 'undefined' && sb && typeof sbUser !== 'undefined' && sbUser){
-    userBtn = sbUser.is_anonymous
-      ? `<button type="button" class="btn-user rb-user" data-a="login" title="Tamu">👤 Tamu</button>`
-      : `<button type="button" class="btn-user rb-user" data-a="login" style="color:var(--p)">👤 ${esc((sbUser.email||'User').split('@')[0])}</button>`;
-  } else {
-    userBtn = `<button type="button" class="btn-user rb-user" data-a="login">Login</button>`;
-  }
+  // Mobile: login ada di menu Setting (lihat menu.js), bukan di ribbon.
+  const userBtn = loginBtnHTML();   // menu.js
 
   const tabs = views.map(([k,n])=>btn('view',n,{id:k,on:docView===k})).join('');
-  const menus = [['file','File'],['editor','Editor'],['tampilan','Tampilan'],['format','Format']]
-    .map(([id,l])=>btn('menu',l,{id})).join('');
+  const menus = MENU_DAFTAR.map(([id,l])=>btn('menu',l,{id})).join('');   // menu.js
 
   // ── MODE PLAY: topbar disembunyikan ──
   const play = docView==='main' && splitMode==='play';

@@ -1,0 +1,61 @@
+/* ═══ editor/css/editor-kode.css — daftar skrip/folder di tab Kode ═══
+   (.fr baris, .dt titik status, .fd folder, .tr cabang, .fa area aksi) — vKode di dialog.js */
+.fr {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 2px;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+.fr:first-child {
+  border-top: 0;
+}
+.fr b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dt {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+  flex: none;
+}
+.dt.on {
+  background: #16a34a;
+}
+.dt.oto {
+  background: var(--p);
+}
+.dt.bs {
+  background: var(--a);
+}
+.dt.wt {
+  background: none;
+  border: 1.5px solid var(--t2);
+}
+.fd {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.fd > summary,
+.fd[open] > summary {
+  border: 0;
+  margin: 0;
+  padding: 8px 0;
+  font-weight: 600;
+}
+.tr {
+  margin: 0 0 6px 4px;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+}
+.fa {
+  padding: 6px 0 4px;
+}

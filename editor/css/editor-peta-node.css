@@ -1,0 +1,54 @@
+/* ═══ editor/css/editor-peta-node.css — kotak Peta & node (SVG) ═══
+   Fullscreen/breadcrumb/seleksi Peta ada di editor-peta.css (dimuat setelah berkas ini). */
+.mapw {
+  height: 66vh;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+#msv {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  display: block;
+}
+.nd {
+  cursor: pointer;
+}
+.nd rect {
+  fill: var(--card);
+  stroke: #a3a3a3;
+  stroke-width: 1.5;
+}
+.nd.st rect {
+  fill: #fef3c7;
+  stroke: #fbbf24;
+}
+.nd.on rect {
+  stroke: #2563eb;
+  stroke-width: 3;
+}
+.nd text {
+  font:
+    500 13px Inter,
+    system-ui,
+    sans-serif;
+  fill: var(--t);
+  pointer-events: none;
+  user-select: none;
+}
+.nd .t1 {
+  font-weight: 700;
+}
+.nd .t2 {
+  font-size: 11px;
+  fill: var(--t2);
+}
+.nd.st text {
+  fill: #262626;
+}
+.nd .stt {
+  fill: #d97706;
+}

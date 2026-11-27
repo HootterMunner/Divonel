@@ -12,6 +12,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="player/player.css">
 <link rel="stylesheet" href="editor/css/editor.css">
+<link rel="stylesheet" href="editor/css/editor-nav.css">
+<link rel="stylesheet" href="editor/css/editor-peta-node.css">
+<link rel="stylesheet" href="editor/css/editor-kode.css">
+<link rel="stylesheet" href="editor/css/editor-edit-mode.css">
+<link rel="stylesheet" href="editor/css/editor-split.css">
+<link rel="stylesheet" href="editor/css/editor-sidebar-lipat.css">
 <link rel="stylesheet" href="editor/css/topbar.css">
 <link rel="stylesheet" href="editor/css/topbar-mobile.css">
 <link rel="stylesheet" href="editor/css/editor-sidebar.css">
@@ -24,7 +30,7 @@
 <dialog id="dlg"></dialog>
 <!-- Tanpa modul/bundler: semua berkas berbagi satu lingkup global, URUTAN PENTING. Lihat PETA.md. -->
 <!-- player/ = ikut ke HTML ekspor (daftar yang sama ada di BERKAS_PLAYER, editor/ekspor.js) -->
- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="player/mesin.js"></script>
 <script src="player/dsl.js"></script>
 <script src="player/player.js"></script>
@@ -35,14 +41,22 @@
 <script src="editor/aset.js"></script>
 <script src="editor/aset-ui.js"></script>
 <script src="editor/ekspor.js"></script>
+<script src="editor/tampilan/menu.js"></script>        <!-- sebelum topbar.js -->
 <script src="editor/tampilan/topbar.js"></script>
 <script src="editor/tampilan/tampilan.js"></script>
-<script src="editor/tampilan/tampilan-editor.js"></script>
+<!-- Tampilan Pustaka & Editor (dulu satu berkas tampilan-editor.js), tiap fitur mandiri -->
+<script src="editor/tampilan/kartu.js"></script>
+<script src="editor/tampilan/editor-crumb.js"></script>
+<script src="editor/tampilan/editor-sidebar.js"></script>
+<script src="editor/tampilan/editor-isi.js"></script>
+<script src="editor/tampilan/editor-utama.js"></script>
+<script src="editor/tampilan/pustaka.js"></script>
 <script src="editor/peta/peta.js"></script>
 <script src="editor/peta/peta-interaksi.js"></script>
 <script src="editor/peta/peta-alat.js"></script>
 <script src="editor/tampilan/cari-cloud.js"></script>
-<script src="editor/dialog.js"></script><script src="editor/aksi/aksi-akun.js"></script>
+<script src="editor/dialog.js"></script>
+<script src="editor/aksi/aksi-akun.js"></script>
 <script src="editor/aksi/aksi-bagian.js"></script>
 <script src="editor/aksi/aksi-cerita.js"></script>
 <script src="editor/aksi/aksi-nav.js"></script>

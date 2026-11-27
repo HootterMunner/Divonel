@@ -1,4 +1,20 @@
-/* ═══ editor/editor.css — dasar + ribbon atas + footer ═══ */
+/* ═══ editor/css/editor.css — DASAR editor (dipakai lintas fitur) ═══
+   Isi: variabel --nav-h, kartu aktif, tombol hapus, .cnt, .sec, form (input/textarea/select/label),
+        .dots, .kd, details/summary, .ck, chip, .ln, footer lisensi, padding body.
+   Pecahan fitur ada di berkas lain (urutan <link> = urutan cascade, lihat PETA.md):
+     editor-nav.css, editor-peta-node.css, editor-kode.css, editor-edit-mode.css,
+     editor-split.css, editor-sidebar-lipat.css */
+
+/* Tinggi baris atas (dipakai bersama; editor-peta.css memakainya) */
+:root {
+  --nav-h: 44px;
+}
+@media (min-width: 768px) {
+  :root {
+    --nav-h: 40px;
+  }
+}
+
 .card.on {
   border-color: var(--p);
   background: var(--p50);
@@ -15,13 +31,16 @@ button.del {
   padding: 1px 8px;
 }
 .sec {
-  margin: 18px 0 8px;
+  margin: 14px 0 6px;
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 .sec b {
-  font-size: 15px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--t2);
 }
 input,
 textarea,
@@ -31,64 +50,18 @@ select {
   background: var(--card);
   color: var(--t);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 10px 12px;
-  margin: 4px 0 12px;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 2px 0 10px;
 }
 textarea {
-  min-height: 160px;
+  min-height: 100px;
 }
 label {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--t2);
 }
-
-/* ─── Ribbon atas (Langkah 1) ───
-   Mobile-first: target sentuh ≥ 44px (standar Apple/Material).
-   Di layar lebih lebar: jarak lebih longgar, dan ribbon sejajar dengan isi (max 680px). */
-/* ← BARU: tinggi baris atas (dipakai bersama) */
-:root {
-  --nav-h: 44px;
-}
-@media (min-width: 768px) {
-  :root {
-    --nav-h: 40px;
-  }
-}
-nav {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--card);
-  border-bottom: 1px solid var(--line);
-  padding: 6px 8px;
-  padding-top: calc(6px + env(safe-area-inset-top, 0px));
-}
-nav:empty {
-  display: none;
-}
-
-/* ≥600px: tablet atau HP landscape. Lebih longgar, tombol sedikit lebih ringkas karena jari tidak lagi satu-satunya input. */
-@media (min-width: 600px) {
-  nav {
-    gap: 10px;
-    padding: 8px 16px;
-    padding-top: calc(8px + env(safe-area-inset-top, 0px));
-  }
-}
-
-/* ≥768px: desktop. Ribbon sejajar dengan isi (main max 680px) supaya tidak melebar ke ujung monitor. */
-@media (min-width: 768px) {
-  nav {
-    padding-left: max(16px, calc((100vw - 680px) / 2));
-    padding-right: max(16px, calc((100vw - 680px) / 2));
-  }
-}
-
 .dots {
   display: flex;
   gap: 6px;
@@ -105,58 +78,6 @@ nav:empty {
   width: 18px;
   background: var(--p);
 }
-.mapw {
-  height: 64vh;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--card);
-}
-#msv {
-  width: 100%;
-  height: 100%;
-  touch-action: none;
-  cursor: grab;
-  display: block;
-}
-.nd {
-  cursor: pointer;
-}
-.nd rect {
-  fill: var(--card);
-  stroke: #a3a3a3;
-  stroke-width: 1.5;
-}
-.nd.st rect {
-  fill: #fef3c7;
-  stroke: #fbbf24;
-}
-.nd.on rect {
-  stroke: #2563eb;
-  stroke-width: 3;
-}
-.nd text {
-  font:
-    500 13px Inter,
-    system-ui,
-    sans-serif;
-  fill: var(--t);
-  pointer-events: none;
-  user-select: none;
-}
-.nd .t1 {
-  font-weight: 700;
-}
-.nd .t2 {
-  font-size: 11px;
-  fill: var(--t2);
-}
-.nd.st text {
-  fill: #262626;
-}
-.nd .stt {
-  fill: #d97706;
-}
 .kd {
   background: var(--bg);
   border: 1px solid var(--line);
@@ -167,32 +88,6 @@ nav:empty {
     monospace;
   white-space: pre-wrap;
   margin: 6px 0;
-}
-.sec {
-  margin: 14px 0 6px;
-}
-.sec b {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--t2);
-}
-input,
-textarea,
-select {
-  border-radius: 8px;
-  padding: 8px 10px;
-  margin: 2px 0 10px;
-}
-textarea {
-  min-height: 100px;
-}
-label {
-  font-size: 12px;
-}
-.mapw {
-  height: 66vh;
-  border-radius: 10px;
 }
 details {
   border: 1px solid var(--line);
@@ -241,69 +136,6 @@ details .kd {
 .ck input {
   width: auto;
   margin: 0;
-}
-.fr {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 6px 0;
-  border-top: 1px solid var(--line);
-}
-.fr:first-child {
-  border-top: 0;
-}
-.fr {
-  cursor: pointer;
-  gap: 10px;
-  padding: 10px 2px;
-}
-.fr b {
-  flex: 1;
-  min-width: 0;
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dt {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--line);
-  flex: none;
-}
-.dt.on {
-  background: #16a34a;
-}
-.dt.oto {
-  background: var(--p);
-}
-.dt.bs {
-  background: var(--a);
-}
-.dt.wt {
-  background: none;
-  border: 1.5px solid var(--t2);
-}
-.fd {
-  border: 0;
-  padding: 0;
-  margin: 0;
-}
-.fd > summary,
-.fd[open] > summary {
-  border: 0;
-  margin: 0;
-  padding: 8px 0;
-  font-weight: 600;
-}
-.tr {
-  margin: 0 0 6px 4px;
-  padding-left: 12px;
-  border-left: 1px solid var(--line);
-}
-.fa {
-  padding: 6px 0 4px;
 }
 .chips {
   display: flex;
@@ -355,133 +187,3 @@ details .kd {
 body {
   padding-bottom: env(safe-area-inset-bottom, 0px) !important;
 }
-#app.edit-mode .ed-main [data-edit="title"],
-#app.edit-mode .ed-main [data-edit="content"] {
-  outline: 2px dashed #2563eb;
-  outline-offset: 3px;
-  border-radius: 6px;
-  cursor: text;
-  min-height: 1.2em;
-}
-#app.edit-mode .ed-main [data-edit="title"]:focus,
-#app.edit-mode .ed-main [data-edit="content"]:focus {
-  outline-style: solid;
-  background: rgba(37, 99, 235, 0.06);
-}
-
-/* ╔═══ AWAL [T3-FINAL] Layout Split View & Mode ═══╗ */
-  .split-container {
-    display: flex;
-    height: calc(100vh - var(--nav-h) - 40px);
-    width: 100%;
-    overflow: hidden;
-  }
-  
-  /* Panel Editor (Kiri) */
-  .split-editor {
-    flex: 1;
-    min-width: 250px;
-    overflow-y: auto;
-    background: var(--bg);
-  }
-  
-  /* Panel Play (Kanan) */
-  .split-play {
-    flex: 1;
-    min-width: 250px;
-    background: #ffffff;
-    border-left: 1px solid var(--line);
-    position: relative;
-  }
-  
-  .split-play iframe {
-    width: 100%; height: 100%; border: 0; display: block;
-  }
-  
-  /* Garis Resizer */
-.split-resizer {
-  width: 8px; /* Lebarkan sedikit agar mudah dipegang mouse */
-  background: var(--line);
-  cursor: col-resize;
-  touch-action: none;
-  height: 100%; /* ← INI YANG BIKIN BISA DIGESER */
-  position: relative;
-  z-index: 10;
-}
-
-.split-resizer:hover {
-  background: var(--p);
-}
-  
-  /* ── ATURAN MODE ── */
-  
-  /* 1. Mode Editor Only */
-  .mode-editor .split-play, 
-  .mode-editor .split-resizer { 
-    display: none !important; 
-  }
-  
-  /* 2. Mode Play Only */
-  .mode-play .split-editor, 
-  .mode-play .split-resizer { 
-    display: none !important; 
-  }
-  
-  /* 3. Mode Split (Default) */
-  .mode-split .split-play { display: block; }
-  .mode-split .split-resizer { display: block; }
-  
-  /* Sembunyikan resizer di HP (karena layarnya sempit) */
-  @media(max-width:767px){
-    .mode-split .split-resizer { display: none; }
-    .mode-split .split-play { display: none; } /* Di HP, mode split default ke Editor */
-    
-    /* Jika di HP memilih mode Play, tampilkan penuh */
-    .mode-play .split-play { display: block; }
-  }
-  /* ╚═══ AKHIR [T3-FINAL] ═══╝ */
-  /* Sembunyikan mode di baris 1 untuk Desktop */
-  .nav-mobile-only { display: none; }
-  
-  @media (max-width: 767px) {
-    /* Tampilkan sakelar Play/Editor di Mobile */
-    .nav-mobile-only { display: block !important; }
-    
-    /* Sembunyikan tombol 3-mode Desktop saat di Mobile */
-    .nav-row2 .nav-seg { display: none !important; }
-  }
-  /* ╔═══ AWAL [T3.5] Sidebar Minimize (Desktop) ═══╗ */
-@media(min-width: 768px){
-  /* Tampilkan tombol ☰ di desktop */
-  .ed-hamb {
-    display: inline-flex !important;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-  }
-
-  /* Sembunyikan sidebar jika class sidebar-closed aktif */
-  .sidebar-closed .ed-side {
-    display: none !important;
-  }
-
-  /* Sesuaikan margin main saat sidebar dilipat */
-  .sidebar-closed .ed-main {
-    margin-left: 0 !important;
-  }
-}
-/* ╚═══ AKHIR [T3.5] ═══╝ */
-/* Sembunyikan tombol lipat di Mobile (karena di HP pakai drawer) */
-/* ╔═══ AWAL [FIX TOTAL] Pemisahan Total Topbar ═══╗ */
-.nav-mobile { display: none; }
-
-@media (max-width: 767px) {
-  .nav-desktop { display: none !important; }
-  .nav-mobile { display: block !important; }
-}
-
-@media (min-width: 768px) {
-  .nav-desktop { display: block !important; }
-  .nav-mobile { display: none !important; }
-}
-/* ╚═══ AKHIR [FIX TOTAL] ═══╝ */

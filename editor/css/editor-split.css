@@ -1,0 +1,74 @@
+/* ═══ editor/css/editor-split.css — layout Split View (Editor | Play) & mode ═══
+   Dirender oleh render() di tampilan/tampilan.js (docView==='main'); splitMode: editor/split/play. */
+.split-container {
+  display: flex;
+  height: calc(100vh - var(--nav-h) - 40px);
+  width: 100%;
+  overflow: hidden;
+}
+
+/* Panel Editor (kiri) */
+.split-editor {
+  flex: 1;
+  min-width: 250px;
+  overflow-y: auto;
+  background: var(--bg);
+}
+
+/* Panel Play (kanan) */
+.split-play {
+  flex: 1;
+  min-width: 250px;
+  background: #ffffff;
+  border-left: 1px solid var(--line);
+  position: relative;
+}
+.split-play iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+/* Garis resizer (lebar 8px agar mudah dipegang mouse; height 100% agar bisa digeser) */
+.split-resizer {
+  width: 8px;
+  background: var(--line);
+  cursor: col-resize;
+  touch-action: none;
+  height: 100%;
+  position: relative;
+  z-index: 10;
+}
+.split-resizer:hover {
+  background: var(--p);
+}
+
+/* Aturan mode */
+.mode-editor .split-play,
+.mode-editor .split-resizer {
+  display: none !important;
+}
+.mode-play .split-editor,
+.mode-play .split-resizer {
+  display: none !important;
+}
+.mode-split .split-play {
+  display: block;
+}
+.mode-split .split-resizer {
+  display: block;
+}
+
+/* HP: layar sempit, mode Split default ke Editor; mode Play tampil penuh */
+@media (max-width: 767px) {
+  .mode-split .split-resizer {
+    display: none;
+  }
+  .mode-split .split-play {
+    display: none;
+  }
+  .mode-play .split-play {
+    display: block;
+  }
+}

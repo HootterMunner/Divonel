@@ -118,12 +118,7 @@ function render(){
 }
 /* ╚═══ AKHIR [T3] render() ═══╝ */
 
-/* ╔═══ AWAL FUNGSI menuDlg (Kerangka) ═══╗ */
-function menuDlg(id){
-  let title = id.charAt(0).toUpperCase() + id.slice(1);
-  dlg(`<h2>Menu ${title}</h2><p class="sub">Fitur ini akan diisi pada tahap selanjutnya.</p><div class="row" style="justify-content:flex-end"><button data-a="dx">Tutup</button></div>`, null);
-}
-/* ╚═══ AKHIR FUNGSI menuDlg ═══╝ */
+/* menuDlg dipindah ke editor/tampilan/menu.js — jangan didefinisikan lagi di sini. */
 /* ╔═══ AWAL [T3-FINAL] Split Resizer (Geser Panel) ═══╗ */
 document.addEventListener('pointerdown', function(e) {
   // Cari apakah yang diklik adalah garis resizer
