@@ -9,7 +9,7 @@ function vMap(s){
   const {folders,nodes}=containersAt(s,mapPath);
   const help = mapPath && !folders.length && !nodes.length ?
   'Folder ini kosong. Tekan + Bagian atau + Sub-bab di atas.' :
-  'Geser latar untuk menggeser peta, cubit dua jari untuk zoom, ketuk folder untuk masuk, ketuk dua kali node untuk mengubah isinya. Tersesat? Tekan ⛶ Fit atau 🎯.';
+  'Geser latar untuk menggeser peta, cubit dua jari untuk zoom, ketuk folder untuk masuk, ketuk dua kali node untuk mengubah isinya. Untuk menyambung: ketuk dua kali lalu tahan dan geser dari node ke node/folder tujuan. Tersesat? Tekan ⛶ Fit.';
   return h+
     `<div class="peta-crumb-wrap"><div class="peta-crumb">${petaCrumb(s)}</div></div>`+
     `<div class="peta-bar"><div class="row" id="mtb"></div></div>`+
@@ -148,7 +148,7 @@ function edgesHTML(s, level){
       out += `<g transform="translate(${midx} ${midy})"><circle r="9" fill="${hl?'#3B82F6':'#A3A3A3'}" stroke="var(--card)" stroke-width="2"/><text y="4" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">${count}</text></g>`;
     }
   });
-  return out;
+  return out+edgesKodeHTML(s, level);
 }
 
 const applyView=()=>$('mg')&&$('mg').setAttribute('transform',`translate(${view.x} ${view.y}) scale(${view.k})`);
@@ -172,6 +172,8 @@ function drawMap(){
     }
   });
 
+  const kodeFs = kodeDiLevel(s, nodes);
+  kodePosisi(s, nodes, kodeFs);
   let n='';
   folders.forEach(c => {
     const ps = s.passages.filter(p => p.chapter === c.id).length;
@@ -185,22 +187,22 @@ function drawMap(){
     n += `<g class="nd${p.start?' st':''}${sel===p.id?' on':''}${selectIds.has(p.id)?' sel':''}" data-id="${p.id}" transform="translate(${p.x} ${p.y})"><rect width="140" height="70" rx="12"/><text x="12" y="30" class="t1">${esc(t)}</text><text x="12" y="52" class="t2">${p.choices.length} keluar · ${inn} masuk</text>${p.start?'<text x="118" y="18" class="stt">★</text>':''}</g>`;
   });
 
+  n += kodeNodesHTML(s, nodes, kodeFs);
   $('eg').innerHTML = edgesHTML(s, mapPath);
   $('ng').innerHTML = n;
   applyView();
 
-  // Tombol Fit, Reset, Cari, + Bagian, + Sub-bab sudah ada di topbar (topbar.js).
-  // Di sini hanya tombol sisanya: pilih, zoom, rapikan, dan aksi untuk bagian terpilih.
+  // Fit, Cari, + Bagian, + Sub-bab ada di topbar (topbar.js). Di sini hanya Ubah untuk yang dipilih
+  // (bagian → pDlg, skrip → sDlg). Pilih/zoom/Rapikan/Sambungkan/Hapus sengaja tanpa tombol (aksinya masih ada).
   let tb = '';
   if (selectMode) {
     tb += `<button class="sm" data-a="selmode">✕ Batal</button>`;
     tb += `<button class="sm" data-a="selall">Pilih Semua</button>`;
     if (selectIds.size > 0) tb += `<button class="sm del" data-a="seldel">Hapus (${selectIds.size})</button>`;
-  } else {
-    tb += `<button class="sm" data-a="selmode">☐ Pilih</button>`;
-    tb += `<button class="sm" data-a="mz" data-id="-">−</button><button class="sm" data-a="mz" data-id="+">+</button><button class="sm" data-a="mz" data-id="0">100%</button><button class="sm" data-a="mlay">Rapikan</button>`;
-    if (sel && P(s, sel)) tb += `<button class="sm ${conn?'pr':''}" data-a="mconn">Sambungkan</button><button class="sm" data-a="ep" data-id="${sel}">Ubah</button><button class="sm del" data-a="dp" data-id="${sel}">Hapus</button>`;
-    if (conn) tb += '<span class="sub" style="margin:0">Ketuk bagian tujuan.</span>';
+  } else if (sel && P(s, sel)) {
+    tb += `<button class="sm" data-a="ep" data-id="${sel}">Ubah</button>`;
+  } else if (sel && (s.files||[]).some(f => f.id === sel)) {
+    tb += `<button class="sm" data-a="es" data-id="${sel}">Ubah skrip</button>`;
   }
   const mtb = $('mtb');
   if(mtb) mtb.innerHTML = tb;

@@ -17,14 +17,18 @@ $('app').addEventListener('pointerdown',e=>{
   if(g){
     const s=S();
     if(g.classList.contains('folder')){jenis='folder';obj=s.chapters.find(c=>c.id===g.dataset.id)}
+    else if(g.dataset.kode){jenis='kode';obj=(s.files||[]).find(f=>f.id===g.dataset.id)}
     else{jenis='node';obj=s.passages.find(p=>p.id===g.dataset.id)}
   }
-  drag={sx:e.clientX,sy:e.clientY,moved:false,id:obj?obj.id:null,jenis,obj,vx:view.x,vy:view.y,px:obj?.x,py:obj?.y};
+  /* Ketuk 2x lalu tahan & geser pada node = tarik garis sambungan (peta-sambung.js) */
+  const ganda=jenis==='node'&&obj&&lastTap.id===obj.id&&Date.now()-lastTap.t<350;
+  drag={sx:e.clientX,sy:e.clientY,moved:false,id:obj?obj.id:null,jenis,obj,vx:view.x,vy:view.y,px:obj?.x,py:obj?.y,link:!!ganda,touch:e.pointerType==='touch'};
   try{sv.setPointerCapture(e.pointerId)}catch(_){}
 });
 $('app').addEventListener('pointermove',e=>{
   if(pinch||!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
   if(!drag.moved&&Math.hypot(dx,dy)<5)return;drag.moved=true;
+  if(drag.link&&drag.obj){garisSementara(drag,e);return}
   if(drag.mode==='select'){
     if(drag.hitStart){
       view.x=drag.vx+dx;view.y=drag.vy+dy;applyView();
@@ -79,13 +83,15 @@ $('app').addEventListener('pointerup',e=>{
     return;
   }
   if(d.moved){
+    if(d.link){akhiriTarik(d,e);sel=d.id;save();drawMap();return}
     if(d.id){if(d.jenis==='folder'){save();drawMap()}else{sel=d.id;save();drawMap()}}
     return;
   }
   if(d.id){
     if(d.jenis==='folder'){masukFolder(s,d.id);render();return}
+    if(d.jenis==='kode'){const now=Date.now();if(lastTap.id===d.id&&now-lastTap.t<350){lastTap={};sel=d.id;drawMap();sDlg(d.id);return}lastTap={id:d.id,t:now};sel=d.id;drawMap();return}
     if(conn&&sel&&sel!==d.id){const a=P(s,sel),b=P(s,d.id);if(a&&b&&!a.choices.some(c=>c.to===b.id))a.choices.push({id:uid(),text:b.title,to:b.id});conn=false;save()}
-    else{const now=Date.now();if(lastTap.id===d.id&&now-lastTap.t<350){lastTap={};sel=d.id;pDlg(d.id);return}lastTap={id:d.id,t:now};sel=d.id}
+    else{const now=Date.now();if(d.link||(lastTap.id===d.id&&now-lastTap.t<350)){lastTap={};sel=d.id;if(d.touch){drawMap();lembarMenuBagian(d.id)}else pDlg(d.id);return}lastTap={id:d.id,t:now};sel=d.id}
   }else{sel=null;conn=false}
   drawMap();
 });

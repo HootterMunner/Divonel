@@ -26,7 +26,7 @@ function ribbonHTML(){
     tools = btn('undo','↶',{title:'Undo'}) + btn('redo','↷',{title:'Redo'});
   } else if(docView==='map'){
     const mp = mapPath||'';
-    tools = btn('fit','⛶ Fit') + btn('resetview','🎯') + btn('cari','🔍 Cari') + sep
+    tools = btn('fit','⛶ Fit') + btn('cari','🔍 Cari') + sep
           + btn('mnp','+ Bagian',{pri:1,id:mp}) + btn('ncs','+ Sub-bab',{id:mp});
   } else if(docView==='kd'){
     tools = panduanAktif

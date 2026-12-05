@@ -141,6 +141,8 @@ editor/                 hanya editor, TIDAK ikut ekspor
                         applyView, drawMap (#mtb kini hanya berisi tombol Ubah untuk bagian terpilih; Fit/Reset/Cari/+Bagian/+Sub-bab ada di topbar.js)
     peta-interaksi.js   zoom, pointerdown/move/up (seleksi kotak, drag node, klik ganda → pDlg),
                         wheel, pinch (touchstart/move/end/cancel), popstate (Back browser)
+    peta-sambung.js     sambung bagian: sambungKe, bagianPertamaFolder, garisSementara/akhiriTarik (tarik garis),
+                        lembar bawah HP (lembarMenuBagian, lembarSambung). Hanya a.choices.push, skema tidak berubah.
     peta-alat.js        vDbg (panel debug), hapusTerpilih (konfirmasi 2 tahap), resetView, fitView,
                         teleportKe (pindah scene + recentPush('s',…); berhenti bila bagian sudah dihapus)
 
@@ -222,6 +224,7 @@ editor/tampilan/panduan.js        ← vGuide
 editor/peta/peta.js
 editor/peta/peta-interaksi.js
 editor/peta/peta-alat.js
+editor/peta/peta-sambung.js   ← dipanggil peta-interaksi.js saat berjalan (urutan tidak kritis)
 editor/tampilan/cari-cloud.js
 editor/dialog/pilihan-opsi.js ← cOpts, chapterParentOpts, tOpts, jalur, fOpts
 editor/dialog/sambung.js      ← link, joinChain, chain
@@ -292,6 +295,7 @@ Aturan urutan:
 | Susunan umum Editor (sidebar + crumb + isi) | `editor/tampilan/editor-utama.js` (vEd) |
 | Peta — tampilan (node/folder, garis, breadcrumb, findFreeSpot, clipBox, containersAt, containerOf) | `editor/peta/peta.js` (vMap, drawMap, edgesHTML, petaCrumb, masukFolder) + `editor/css/editor-peta.css` |
 | Peta — interaksi (drag, zoom, wheel, pinch, kotak seleksi, tombol Back, klik ganda → pDlg) | `editor/peta/peta-interaksi.js` |
+| Peta — sambung bagian (tarik garis, sambung ke folder, lembar "Sambungkan ke…" di HP) | `editor/peta/peta-sambung.js` (+ pointerdown/move/up di `peta-interaksi.js`; gaya `.lembar*`, `.nd.tujuan` di `editor-peta.css`) |
 | Peta — alat (Fit, Reset, Teleport, hapus terpilih 2 tahap) dan panel debug | `editor/peta/peta-alat.js` |
 | Cari bagian, dialog login dan cloud | `editor/tampilan/cari-cloud.js` (dialogCari, loginDlg, emailLoginDlg, cloudDlg, cloudListDlg) |
 | Dialog bagian (pDlg) + gambar latar bagian (#pgb), one() | `editor/dialog/dialog-bagian.js` (+ `editor/aset-ui.js` untuk pgbRender) |
@@ -462,3 +466,6 @@ Disimpan per cerita di localStorage (`cerita.recent.<storyId>`), maks 12 ID, dua
 - `@media(pointer:coarse)` di editor-sidebar.css menaikkan `button{min-height:44px}` secara global (memengaruhi semua tombol editor).
 - `:has()` dipakai di editor-sidebar.css (`#app:has(.ed-side)`) — butuh browser modern.
 - **Penanda tahap** di komentar kode (`[T3-FINAL]`, `[T3.5]`, `[FIX TOTAL]`, `[Tahap 5b]`, `[Langkah 3a]`…`[Langkah 3f]`) adalah sisa catatan dari tahap pengembangan sebelumnya. Tidak punya arti fungsional dan aman diabaikan atau dihapus. Untuk menemukannya: `grep -rnE "\[(T3|FIX TOTAL|Tahap|Langkah)" editor player`.
+- **Node skrip di Peta** (`peta-sambung.js`): skrip (`s.files`, mode biasa) yang tersambung ke bagian di level Peta yang sedang dibuka tampil sebagai kotak putus-putus berikon `</>`, dengan garis putus-putus abu-abu ke bagian yang memakainya (`kodeDiLevel`, `kodeNodesHTML`, `edgesKodeHTML`, dipanggil `drawMap`/`edgesHTML` di peta.js). Posisinya disimpan opsional di `f.x`/`f.y` (skema lain tidak berubah). Ketuk 2x node skrip → `sDlg`. Tarik garis dari bagian ke node skrip → `sambungKode` (menambah `p.refs`, menghapus `p.noAuto` untuk skrip itu).
+- **Toolbar Peta (`#mtb`)**: hanya tombol Ubah untuk yang dipilih (bagian → `ep`, skrip → `es`), melayang di kanan atas peta (CSS akhir `editor-peta.css`) supaya peta tidak bergeser saat memilih. Tombol Pilih/zoom/Rapikan/Sambungkan/Hapus tidak ada lagi di `drawMap` (aksinya masih ada di aksi-peta.js; Hapus bagian lewat dialog Ubah).
+- **Sambung di Peta**: ketuk 2x node lalu tahan & geser (jeda <350 ms) = tarik garis ke node/folder lain (`drag.link` di `peta-interaksi.js`). Dilepas di folder → tersambung ke bagian pertama folder itu (★ awal dulu). Ketuk 2x tanpa geser: desktop buka `pDlg`, layar sentuh buka lembar bawah (Ubah isi / Sambungkan ke…). Tombol 🎯 (resetview) dihapus dari topbar; case `resetview` di aksi-peta.js masih ada tanpa tombol. Tombol `mconn` (Sambungkan lalu ketuk tujuan) masih ada di `drawMap`.
