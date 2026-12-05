@@ -164,13 +164,6 @@ document.addEventListener('pointerdown', function(e) {
 });
 /* ╚═══ AKHIR [T3-FINAL] Split Resizer ═══╝ */
 /* ╔═══ AWAL [T3] Live Update Editor → Play ═══╗ */
-// Pantau perubahan pada input/textarea di dalam editor
-document.addEventListener('input', function(e) {
-  // Hanya jalankan jika sedang di mode Main dan iframe play sedang aktif
-  if (docView !== 'main') return;
-  
-  const iframe = document.getElementById('play-iframe');
-/* ╔═══ AWAL [T3] Live Update Editor → Play ═══╗ */
 document.addEventListener('input', function(e) {
   if (docView !== 'main') return;
   
@@ -184,15 +177,5 @@ document.addEventListener('input', function(e) {
       iframe.contentWindow.postMessage({ type: 'LOAD_STORY', data: s }, '*');
     }
   }, 500); 
-});
-/* ╚═══ AKHIR [T3] Live Update ═══╝ */
-  // Beri jeda sedikit (debounce) agar tidak terlalu sering kirim data
-  clearTimeout(window._liveUpdateTimer);
-  window._liveUpdateTimer = setTimeout(() => {
-    const s = S(); // Ambil state cerita terbaru
-    if (s) {
-      iframe.contentWindow.postMessage({ type: 'LOAD_STORY', data: s }, '*');
-    }
-  }, 500); // Tunggu 0.5 detik setelah user berhenti mengetik
 });
 /* ╚═══ AKHIR [T3] Live Update ═══╝ */

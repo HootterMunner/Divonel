@@ -59,6 +59,10 @@ function menuDlg(id){
         (i.id !== undefined ? ` data-id="${esc(String(i.id))}"` : '') +
         ` style="width:100%;justify-content:flex-start">${i.label}</button>`).join('')
     : `<p class="sub">Menu ini belum punya isi.</p>`;
-  dlg(`<h2>${nama}</h2><div class="row" style="flex-direction:column;gap:8px">${isi}</div>` +
+  const pref = id === 'setting'
+    ? `<button type="button" id="mpref" style="width:100%;justify-content:flex-start">⚙ Preferensi</button>` : '';
+  dlg(`<h2>${nama}</h2><div class="row" style="flex-direction:column;gap:8px">${isi}${pref}</div>` +
       `<div class="row" style="justify-content:flex-end;margin-top:8px"><button data-a="dx">Tutup</button></div>`, null);
+  const mp = document.getElementById('mpref');
+  if(mp) mp.onclick = () => { if(typeof prefDlg === 'function') prefDlg(); };
 }

@@ -144,7 +144,8 @@ function fitView(s){
 
 function teleportKe(s, id){
   const p = s.passages.find(x => x.id === id);      // ← TAMBAH
-  if(p) recentPush('s', s.id, id);   // ← TAMBAH: catat ke riwayat cari
+  if(!p) return;   // bagian sudah dihapus (mis. masih ada di riwayat cari)
+  recentPush('s', s.id, id);   // ← TAMBAH: catat ke riwayat cari
   const targetLevel = p.chapter || null;
   const levelChanged = targetLevel !== mapPath;
   if(levelChanged){

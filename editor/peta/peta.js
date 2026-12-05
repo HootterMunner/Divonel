@@ -189,22 +189,20 @@ function drawMap(){
   $('ng').innerHTML = n;
   applyView();
 
+  // Tombol Fit, Reset, Cari, + Bagian, + Sub-bab sudah ada di topbar (topbar.js).
+  // Di sini hanya tombol sisanya: pilih, zoom, rapikan, dan aksi untuk bagian terpilih.
   let tb = '';
   if (selectMode) {
     tb += `<button class="sm" data-a="selmode">✕ Batal</button>`;
     tb += `<button class="sm" data-a="selall">Pilih Semua</button>`;
     if (selectIds.size > 0) tb += `<button class="sm del" data-a="seldel">Hapus (${selectIds.size})</button>`;
   } else {
-    const inFolder = mapPath !== null;
-    tb += `<button class="sm pr" data-a="mnp" data-id="${inFolder?mapPath:''}">+ Bagian</button>`;
-    tb += inFolder ? `<button class="sm" data-a="ncs" data-id="${mapPath}">+ Sub-bab</button>` : `<button class="sm" data-a="nc">+ Bab</button>`;
-    tb += `<button class="sm" data-a="mz" data-id="-">−</button><button class="sm" data-a="mz" data-id="+">+</button><button class="sm" data-a="mz" data-id="0">100%</button><button class="sm" data-a="mlay">Rapikan</button>`;
-tb += `<button class="sm" data-a="fit" title="Muat semua di layar">⛶ Fit</button><button class="sm" data-a="resetview" title="Reset posisi & zoom">🎯</button><button class="sm" data-a="cari" title="Cari bagian">🔍 Cari</button>`;
     tb += `<button class="sm" data-a="selmode">☐ Pilih</button>`;
+    tb += `<button class="sm" data-a="mz" data-id="-">−</button><button class="sm" data-a="mz" data-id="+">+</button><button class="sm" data-a="mz" data-id="0">100%</button><button class="sm" data-a="mlay">Rapikan</button>`;
     if (sel && P(s, sel)) tb += `<button class="sm ${conn?'pr':''}" data-a="mconn">Sambungkan</button><button class="sm" data-a="ep" data-id="${sel}">Ubah</button><button class="sm del" data-a="dp" data-id="${sel}">Hapus</button>`;
     if (conn) tb += '<span class="sub" style="margin:0">Ketuk bagian tujuan.</span>';
   }
   const mtb = $('mtb');
-  if(mtb) mtb.innerHTML = ''; // Sembunyikan toolbar lama, karena sudah ada di ribbon atas
+  if(mtb) mtb.innerHTML = tb;
 }
 /* ╚══════════════════════════════════════════════════════════╝ */

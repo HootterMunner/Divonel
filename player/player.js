@@ -117,7 +117,7 @@ const gabung=p=>[(p.masuk||'').trim(),(p.kode||'').trim(),(p.js||'').trim()?'js\
 const pisah=t=>{const m=String(t||'').match(/^[ \t]*js[ \t]*$/m);return m?{kode:t.slice(0,m.index),js:t.slice(m.index+m[0].length).replace(/^\r?\n/,'')}:{kode:t,js:''}};
 const mode=f=>f.mode||(f.lib?'bersama':'biasa');
 const nm=t=>String(t||'').trim().toLowerCase().replace(/\s+/g,' ');
-const terhubung=(f,p)=>mode(f)==='biasa'&&((p.refs||[]).includes(f.id)||nm(f.name)===nm(p.title));
+const terhubung=(f,p)=>mode(f)==='biasa'&&((p.refs||[]).includes(f.id)||(nm(f.name)===nm(p.title)&&!(p.noAuto||[]).includes(f.id)));
 function pustaka(s){const fn={};let js='';(s.files||[]).filter(f=>mode(f)==='bersama').forEach(f=>{const k=pisah(f.code);ekspansi(tokKode(k.kode),fn,0);js+=k.js+'\n'});return{fn,js}}
 function komposisi(s,p){const k=[],j=[];(s.files||[]).forEach(f=>{const m=mode(f);if(m==='bersama'||(m==='biasa'&&!terhubung(f,p)))return;const x=pisah(f.code);k.push(x.kode);j.push(x.js)});return{kode:k.join('\n'),js:j.join('\n')}}
 function migrasi(s){
