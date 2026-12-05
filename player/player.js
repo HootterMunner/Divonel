@@ -77,7 +77,8 @@ function latarGambar(s){
     return `<img class="bgi" alt="" data-gambar="${esc(g)}"${src}>`;
   }catch(e){return ''}
 }
-function vPlay(s){if(kaitScene)kaitScene(eng);const o=vPlay0(s),g=latarGambar(s);return `<div class="stage${g?' gb':''}" style="${stageCss()}">${g}${o}</div>`}
+function cssBagian(s){try{const sc=eng&&eng.inti&&eng.inti.tampilan().scene,p=sc&&P(s,sc);if(!p)return '';return komposisi(s,p).css.replace(/<\/?style[^>]*>/gi,'').replace(/@import[^;]*;?/gi,'').replace(/expression\s*\(/gi,'x(').replace(/url\(\s*(?!['"]?data:image)[^)]*\)/gi,'none')}catch(_){return ''}}
+function vPlay(s){if(kaitScene)kaitScene(eng);const o=vPlay0(s),g=latarGambar(s),css=cssBagian(s);return `<div class="stage${g?' gb':''}" style="${stageCss()}">${css.trim()?`<style>${css}</style>`:''}${g}${o}</div>`}
 function vPlay0(s){
   const h0=ok=>`<div class="row sp">${head('Main',esc(s.title))}<div class="row">${ok?'<button data-a="sv">Simpan</button><button data-a="ld">Muat</button>':''}<button data-a="rs">Mulai ulang</button></div></div>`,h=h0(false);
   if(!s.passages.length)return h+empty('Cerita masih kosong','Tulis bagian di tab Editor.');
@@ -114,12 +115,12 @@ const p=P(s,sc);if(!p)return;const kp=komposisi(s,p);if(!kp.js.trim())return;con
   }
 }
 const gabung=p=>[(p.masuk||'').trim(),(p.kode||'').trim(),(p.js||'').trim()?'js\n'+p.js:''].filter(Boolean).join('\n');
-const pisah=t=>{const m=String(t||'').match(/^[ \t]*js[ \t]*$/m);return m?{kode:t.slice(0,m.index),js:t.slice(m.index+m[0].length).replace(/^\r?\n/,'')}:{kode:t,js:''}};
+const pisah=t=>{t=String(t||'');const m=t.match(/^[ \t]*js[ \t]*$/m),a=m?t.slice(0,m.index):t,js=m?t.slice(m.index+m[0].length).replace(/^\r?\n/,''):'',c=a.match(/^[ \t]*css[ \t]*$/m);return c?{kode:a.slice(0,c.index),css:a.slice(c.index+c[0].length).replace(/^\r?\n/,''),js}:{kode:a,css:'',js}};
 const mode=f=>f.mode||(f.lib?'bersama':'biasa');
 const nm=t=>String(t||'').trim().toLowerCase().replace(/\s+/g,' ');
 const terhubung=(f,p)=>mode(f)==='biasa'&&((p.refs||[]).includes(f.id)||(nm(f.name)===nm(p.title)&&!(p.noAuto||[]).includes(f.id)));
 function pustaka(s){const fn={};let js='';(s.files||[]).filter(f=>mode(f)==='bersama').forEach(f=>{const k=pisah(f.code);ekspansi(tokKode(k.kode),fn,0);js+=k.js+'\n'});return{fn,js}}
-function komposisi(s,p){const k=[],j=[];(s.files||[]).forEach(f=>{const m=mode(f);if(m==='bersama'||(m==='biasa'&&!terhubung(f,p)))return;const x=pisah(f.code);k.push(x.kode);j.push(x.js)});return{kode:k.join('\n'),js:j.join('\n')}}
+function komposisi(s,p){const k=[],j=[],c=[];(s.files||[]).forEach(f=>{const m=mode(f);if(m==='bersama'||(m==='biasa'&&!terhubung(f,p)))return;const x=pisah(f.code);k.push(x.kode);j.push(x.js);c.push(x.css)});return{kode:k.join('\n'),js:j.join('\n'),css:c.join('\n')}}
 function migrasi(s){
   s.files=s.files||[];s.folders=s.folders||[];
   s.passages.forEach(p=>{const kode=gabung(p);if(!kode.trim())return;

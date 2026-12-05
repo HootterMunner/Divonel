@@ -1,7 +1,7 @@
 /* ═══ editor/peta/peta-sambung.js — Peta: sambung bagian (tarik garis, ke folder, lembar bawah di HP) ═══
    Tugas: logika sambung bagian → bagian/folder + lembar bawah "Sambungkan ke…". Larangan: tidak mengubah skema (hanya a.choices.push).
    Juga: node skrip (kode) di Peta — kodeDiLevel, kodeNodesHTML, edgesKodeHTML, sambungKode (hanya baca/ubah p.refs, f.x/f.y opsional).
-   Dipanggil dari peta.js & peta-interaksi.js. Memakai S, P, uid, esc, toast, save, drawMap, pDlg, sDlg, terhubung (player.js), clipBox (peta.js). */
+   Dipanggil dari peta.js & peta-interaksi.js. Memakai S, P, uid, esc, toast, save, drawMap, terhubung (player.js), clipBox (peta.js). */
 
 /* Bagian pertama di sebuah folder (bagian ★ awal dulu, lalu urutan biasa; turun ke sub-bab bila kosong). */
 function bagianPertamaFolder(s,cid){
@@ -76,7 +76,7 @@ function lembarMenuBagian(id){
     if(lembarBaru(e))return;
     const b=ev.target.closest('[data-l]');if(!b)return;
     if(b.dataset.l==='tutup')return lembarTutup();
-    if(b.dataset.l==='ubah'){lembarTutup();pDlg(id);return}
+    if(b.dataset.l==='ubah'){lembarTutup();ideBukaBerkas('p',id);render();return}
     if(b.dataset.l==='sambung')lembarSambung(id);
   };
 }
@@ -106,7 +106,7 @@ function lembarSambung(id){
 
 /* ── Node skrip (Kode) di Peta: kotak putus-putus berikon </>, garis putus-putus abu-abu ke bagian yang memakainya ── */
 const KODE_W=140,KODE_H=56;
-function kodeDiLevel(s,nodes){return (s.files||[]).filter(f=>nodes.some(p=>terhubung(f,p)))}
+function kodeDiLevel(s,nodes){return (s.files||[]).filter(f=>!f.milik&&nodes.some(p=>terhubung(f,p)))}
 function kodePosisi(s,nodes,fs){
   const ke=Math.max(0,...nodes.filter(p=>p.x!=null).map(p=>p.x))+220;let i=0;
   fs.forEach(f=>{if(f.x==null||f.y==null){f.x=ke;f.y=30+i*84}i++});
@@ -114,7 +114,7 @@ function kodePosisi(s,nodes,fs){
 function kodeNodesHTML(s,nodes,fs){
   return fs.map(f=>{
     const n=nodes.filter(p=>terhubung(f,p)).length,t=f.name.length>16?f.name.slice(0,15)+'…':f.name;
-    return `<g class="nd kode${sel===f.id?' on':''}" data-id="${f.id}" data-kode="1" transform="translate(${f.x} ${f.y})"><rect width="${KODE_W}" height="${KODE_H}" rx="10"/><text x="12" y="24" class="t1">&lt;/&gt; ${esc(t)}</text><text x="12" y="44" class="t2">dipakai ${n} bagian</text></g>`;
+    return `<g class="nd kode${sel===f.id?' on':''}" data-id="${f.id}" data-kode="1" transform="translate(${f.x} ${f.y})"><rect width="${KODE_W}" height="${KODE_H}" rx="10"${ideWarna(f)?` style="stroke:${ideWarna(f)};stroke-width:2.5;fill:${ideWarna(f)}26"`:''}/><text x="12" y="24" class="t1">&lt;/&gt; ${esc(t)}</text><text x="12" y="44" class="t2">dipakai ${n} bagian</text></g>`;
   }).join('');
 }
 function edgesKodeHTML(s,level){

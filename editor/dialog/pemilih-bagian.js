@@ -1,5 +1,5 @@
 /* ═══ editor/dialog/pemilih-bagian.js — pemilih bagian ═══
-   Dipakai rc (tujuan pilihan, pilih satu) dan sDlg (sambung skrip ke bagian, pilih banyak).
+   Dipakai editor pilihan (ide-teks.js, pilih satu) dan Kode (ide-kode.js, pilih banyak).
    Susunan: kolom cari → tombol Filter + chip (filterMenu, filter-menu.js) → daftar.
    Dimensi: Status (Semua / ★ Favorit / Terakhir dibuka) + Folder = bab (pohon, "(tanpa folder)").
    Cari + filter digabung (dan). Filter diingat per cerita (kunci 'pilih-bagian', dibagi Pilihan cerita & Ubah skrip).

@@ -78,18 +78,22 @@ cekPersist();
 save=()=>{if(idb){try{localStorage.setItem(KM,JSON.stringify({active:db.active,urut:db.stories.map(x=>x.id),ui:bacaUI()}))}catch(e){}clearTimeout(tmr);tmr=setTimeout(sinkron,250)}else try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}};
 
 /* ╔═══ AWAL [Tahap 5b — persistensi UI] ═══╗
-   simpanUI(): tulis {tab, docView, edPath} ke KM.ui secara langsung (tanpa debounce).
+   simpanUI(): tulis {diPustaka, docView, aktif, tab, panel, panelTab} ke KM.ui secara langsung (tanpa debounce).
    muatUI():   baca KM.ui. Dipanggil di mulai.js setelah inisialisasi().
-   Pengecualian: kalau tidak ada cerita aktif, paksa tab='lib'.
+   Kalau tidak ada cerita aktif, tetap di Pustaka.
    ═══════════════════════════════════════════ */
 function bacaUI(){
   try{
     const m = bacaLS(KM) || {};
     const u = m.ui || {};
+    const ak = u.aktif && typeof u.aktif === 'object' && ['p','f','a','g'].includes(u.aktif.t) ? { t:u.aktif.t, id:(typeof u.aktif.id==='string'?u.aktif.id:null) } : null;
     return {
       diPustaka: (u.diPustaka === true || u.diPustaka === false) ? u.diPustaka : null,
-      docView: (u.docView === 'main' || u.docView === 'map' || u.docView === 'kd') ? u.docView : null,
-      edPath:  (typeof u.edPath === 'string' || u.edPath === null) ? u.edPath : undefined
+      docView: (u.docView === 'main' || u.docView === 'map') ? u.docView : null,
+      aktif: ak,
+      tab: ['teks','kode','prop','aset'].includes(u.tab) ? u.tab : null,
+      panel: typeof u.panel === 'boolean' ? u.panel : undefined,
+      panelTab: u.panelTab === 'play' ? 'play' : 'info'
     };
   }catch(e){ return {}; }
 }
@@ -97,7 +101,7 @@ function bacaUI(){
 function simpanUI(){
   try{
     const m = bacaLS(KM) || {};
-    m.ui = { diPustaka: diPustaka, docView: docView, edPath: edPath };
+    m.ui = { diPustaka: diPustaka, docView: docView, aktif: ideAktif, tab: ideTab, panel: idePanel, panelTab: idePanelTab };
     localStorage.setItem(KM, JSON.stringify(m));
   }catch(e){}
 }
@@ -105,18 +109,13 @@ function simpanUI(){
 function muatUI(){
   try{
     const u = bacaUI();
-    /* Kalau tidak ada cerita aktif, tidak mungkin masuk doc: paksa Pustaka. */
-    if(!db.active){
-      tab = 'lib';
-      return;
-    }
- if (u.diPustaka === false) {
-  diPustaka = false;
+    /* Kalau tidak ada cerita aktif, tidak mungkin masuk doc: tetap di Pustaka. */
+    if(!db.active){ diPustaka = true; return; }
+    if(u.diPustaka === false){
+      diPustaka = false;
       if(u.docView) docView = u.docView;
-      /* edPath hanya dipakai saat doc; validasi ada di vEd, jadi aman diset mentah. */
-      if(u.edPath !== undefined) edPath = u.edPath;
-      panduanAktif = false;
     } else { diPustaka = true; }
-  }catch(e){ tab = 'lib'; }
+    /* Berkas aktif/tab/panel dimuat ide-data.js (ideSinkron) saat render pertama. */
+  }catch(e){ diPustaka = true; }
 }
 /* ╚═══ AKHIR [Tahap 5b — persistensi UI] ═══╝ */

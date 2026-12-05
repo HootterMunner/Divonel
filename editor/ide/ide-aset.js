@@ -1,0 +1,106 @@
+/* ═══ editor/ide/ide-aset.js — Mode Aset: unggah (seret & lepas) + pratinjau visual ═══
+   Tugas: halaman Aset di Main Editor. A.id === null → tambah aset baru (area seret & lepas, validasi codec lewat validasiAset,
+          pratinjau, isi ID, Tambah). A.id terisi → pratinjau aset, info, daftar bagian pemakai, tombol Hapus.
+   Larangan: tidak mengubah format penyimpanan aset (tambahAset/hapusAset di aset.js). Aset TIDAK muncul di Peta.
+   Dipanggil oleh: ide-editor.js (ideAsetHTML/ideAsetPasang), aksi-ide.js. Memakai: validasiAset, tambahAset, hapusAset, asetGet,
+          entriCerita, daftarAset, ukuranTeks, idDari, jenisDari (aset.js, aset-ui.js, penyimpanan.js). */
+
+let ideAsetBaru=null,ideAsetTok=0,ideAsetUrl=null;
+const ideAsetCabut=()=>{if(ideAsetUrl){URL.revokeObjectURL(ideAsetUrl);ideAsetUrl=null}};
+function ideAsetMedia(jenis,u){
+  return jenis==='audio'?`<audio controls src="${u}"></audio>`:jenis==='video'?`<video controls playsinline preload="metadata" src="${u}"></video>`:`<img alt="Pratinjau aset" src="${u}">`;
+}
+
+function ideAsetHTML(s,A){
+  if(A.id===null){
+    return `<div class="ide-sec"><span>Tambah aset</span></div>`+
+      (idb?'':`<p class="ide-err">IndexedDB tidak tersedia (mode terbatas). Aset belum bisa ditambahkan.</p>`)+
+      `<div class="drop" id="ide-drop" tabindex="0" role="button" aria-label="Pilih berkas aset"><b>Seret &amp; lepas berkas ke sini</b>atau ketuk untuk memilih gambar, audio, atau video</div>`+
+      `<input type="file" id="ide-af" accept="image/*,audio/*,video/*" hidden ${idb?'':'disabled'}>`+
+      `<div id="ide-anew"></div>`;
+  }
+  return `<div class="ide-sec"><span>Pratinjau</span></div><div class="aset-pv" id="ide-apv">Memuat…</div>`+
+    `<div class="ide-sec"><span>Info</span></div><div class="aset-meta" id="ide-ameta"></div>`+
+    `<div class="ide-sec"><span>Dipakai oleh</span></div><div id="ide-apakai"></div>`+
+    `<div class="ide-sec"><span>Zona bahaya</span></div><button type="button" class="del" data-a="ide-hapus" style="border:1px solid var(--err)">🗑 Hapus aset ini</button>`;
+}
+
+async function ideAsetPasang(s,A){
+  ideAsetCabut();ideAsetTok++;ideAsetBaru=null;
+  if(A.id===null)return;
+  const tok=ideAsetTok,id=A.id,e=entriCerita(s,id)||{};
+  let r=null;try{r=idb?await asetGet(s.id,id):null}catch(_){}
+  if(tok!==ideAsetTok||!document.getElementById('ide-apv'))return;
+  const tp=(r&&r.tipe)||e.tipe||'';
+  const pv=document.getElementById('ide-apv');
+  if(r&&r.blob instanceof Blob){ideAsetUrl=URL.createObjectURL(r.blob);pv.innerHTML=ideAsetMedia(jenisDari(tp),ideAsetUrl)}
+  else pv.innerHTML=`<p class="ide-err">Aset belum tersedia di perangkat ini. Pemain akan melihat placeholder.</p>`;
+  document.getElementById('ide-ameta').innerHTML=`<b>ID</b><span>${esc(id)}</span><b>Jenis</b><span>${esc(tp||'—')}</span><b>Ukuran</b><span>${r?ukuranTeks(r.ukuran||0):'—'}</span><b>Path</b><span>${esc(e.path||'—')}</span>`;
+  const pk=ideAsetDipakai(s,id);
+  document.getElementById('ide-apakai').innerHTML=pk.length?pk.map(p=>`<span class="skr-chip"><b data-a="ide-buka" data-k="p" data-id="${p.id}">${esc(p.title)}</b></span>`).join(''):`<span class="ide-hint">Belum dipakai (⚠). Pasang sebagai gambar latar lewat Properti bagian cerita.</span>`;
+}
+
+/* ── Berkas dipilih / dilepas di area unggah ── */
+async function ideAsetPilih(f){
+  const s=S(),A=ideAktif;if(!s||!A||A.t!=='a'||A.id!==null||!f)return;
+  const host=document.getElementById('ide-anew');if(!host)return;
+  const tok=++ideAsetTok;ideAsetBaru=null;ideAsetCabut();
+  host.innerHTML=`<p class="ide-hint">Memeriksa…</p>`;
+  const h=await validasiAset(f);
+  if(tok!==ideAsetTok||!document.getElementById('ide-anew'))return;
+  if(!h.ok){host.innerHTML=`<p class="ide-err">${esc(h.galat)}</p>`;return}
+  const blob=new Blob([f],{type:h.mime});
+  ideAsetBaru={blob,h};
+  ideAsetUrl=URL.createObjectURL(blob);
+  host.innerHTML=`<div class="aset-pv">${ideAsetMedia(h.jenis,ideAsetUrl)}</div>`+
+    `<p class="ide-ok">✓ ${esc(h.format)} · ${ukuranTeks(f.size)}</p>`+
+    h.peringatan.map(m=>`<p class="ide-err">⚠ ${esc(m)}</p>`).join('')+
+    (f.size>INFO_BESAR?`<p class="ide-hint">Berkas cukup besar (${ukuranTeks(f.size)}). Pertimbangkan format lebih kecil.</p>`:'')+
+    `<label for="ide-aid">ID aset</label><input id="ide-aid" maxlength="64" autocapitalize="off" spellcheck="false" data-tanpa-live value="${esc(idDari(f.name))}"><div id="ide-aidn" class="ide-hint"></div>`+
+    `<button type="button" class="pr" id="ide-aadd" data-a="ide-aset-tambah">Tambahkan aset</button>`;
+  ideAsetCek();
+}
+function ideAsetCek(){
+  const s=S(),b=ideAsetBaru,bt=document.getElementById('ide-aadd'),n=document.getElementById('ide-aidn'),i=document.getElementById('ide-aid');
+  if(!s||!b||!bt||!n||!i)return;
+  const id=i.value.trim();let g='',salah=false;
+  if(!ID_ASET.test(id)){g='ID: huruf, angka, _ - . saja; awali huruf atau angka; maksimal 64 karakter.';salah=true}
+  else{const ada=entriCerita(s,id);if(ada&&ada.tipe!==b.blob.type){g='ID sudah dipakai untuk jenis lain. Ganti ID atau hapus aset lama.';salah=true}else if(ada)g='ID sudah ada: aset lama akan diganti.'}
+  n.className=salah?'ide-err':'ide-hint';n.textContent=g;bt.disabled=salah;
+}
+async function ideAsetTambah(){
+  const s=S(),b=ideAsetBaru,bt=document.getElementById('ide-aadd'),i=document.getElementById('ide-aid');
+  if(!s||!b||!bt||!i||bt.disabled)return;
+  if(b.blob.size>KONFIRM_BESAR&&!b.sudahYa){b.sudahYa=true;bt.textContent='Berkas besar. Ya, lanjutkan';return}
+  const id=i.value.trim();bt.disabled=true;bt.textContent='Menambahkan…';
+  try{
+    await tambahAset(s.id,id,b.blob);
+    toast('Aset "'+id+'" ditambahkan');
+    ideBukaBerkas('a',id);
+    ideSbRender();ideEditorRender();ideTopbarSegar();
+  }catch(e){bt.textContent='Tambahkan aset';bt.disabled=false;toast('Gagal menambah aset: '+((e&&e.message)||e))}
+}
+
+/* ── Pendengar: pilih berkas, seret & lepas, ketik ID ── */
+document.addEventListener('click',e=>{
+  const d=e.target.closest&&e.target.closest('#ide-drop');if(!d)return;
+  const f=document.getElementById('ide-af');if(f)f.click();
+});
+document.addEventListener('keydown',e=>{
+  if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.id==='ide-drop'){e.preventDefault();const f=document.getElementById('ide-af');if(f)f.click()}
+});
+document.addEventListener('change',e=>{
+  if(e.target.id!=='ide-af')return;
+  const f=e.target.files&&e.target.files[0];if(f)ideAsetPilih(f);
+});
+document.addEventListener('input',e=>{if(e.target.id==='ide-aid')ideAsetCek()});
+['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{
+  const d=e.target.closest&&e.target.closest('#ide-drop');if(!d)return;
+  e.preventDefault();d.classList.add('over');
+}));
+document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('#ide-drop');if(d)d.classList.remove('over')});
+document.addEventListener('drop',e=>{
+  const d=e.target.closest&&e.target.closest('#ide-drop');if(!d)return;
+  e.preventDefault();d.classList.remove('over');
+  const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)ideAsetPilih(f);
+});

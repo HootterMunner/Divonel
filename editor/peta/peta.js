@@ -4,17 +4,16 @@ let view={x:20,y:20,k:1},drag=null,conn=false,pend=null,lastTap={},pinch=null,ma
 let selectMode=false, selectIds=new Set(), hapusLanjut=null;
 const viewPerLevel=new Map();
 function vMap(s){
-  const h=`<div class="peta-head">${head('Peta',esc(s.title))}</div>`;
-  if(!s.passages.length && !s.chapters.length)return h+empty('Peta kosong','Buat bagian cerita untuk melihatnya di sini.',`<button class="pr" data-a="mnp">Tambah bagian</button>`);
+  const sub=mapPath?`<button type="button" class="sm" data-a="ncs" data-id="${mapPath}">+ Sub-bab</button>`:`<button type="button" class="sm" data-a="nc">+ Bab</button>`;
+  const top=`<div class="peta-top"><div class="peta-crumb-wrap"><div class="peta-crumb">${petaCrumb(s)}</div></div><div class="peta-acts"><div class="row" id="mtb"></div><button type="button" class="sm" data-a="mnp">+ Bagian</button>${sub}<button type="button" class="sm" data-a="cari">🔍 Cari</button><button type="button" class="sm${selectMode?' on':''}" data-a="selmode">☑ Pilih</button></div></div>`;
+  if(!s.passages.length && !s.chapters.length)return `<div id="peta-host">${top}${empty('Peta kosong','Buat bagian cerita untuk melihatnya di sini.',`<button class="pr" data-a="mnp">Tambah bagian</button>`)}</div>`;
   const {folders,nodes}=containersAt(s,mapPath);
   const help = mapPath && !folders.length && !nodes.length ?
   'Folder ini kosong. Tekan + Bagian atau + Sub-bab di atas.' :
-  'Geser latar untuk menggeser peta, cubit dua jari untuk zoom, ketuk folder untuk masuk, ketuk dua kali node untuk mengubah isinya. Untuk menyambung: ketuk dua kali lalu tahan dan geser dari node ke node/folder tujuan. Tersesat? Tekan ⛶ Fit.';
-  return h+
-    `<div class="peta-crumb-wrap"><div class="peta-crumb">${petaCrumb(s)}</div></div>`+
-    `<div class="peta-bar"><div class="row" id="mtb"></div></div>`+
+  'Geser latar untuk menggeser, scroll/cubit untuk zoom. Ketuk folder untuk masuk. Ketuk 2x node untuk membuka di Editor. Menyambung: ketuk 2x, tahan, lalu geser ke node/folder tujuan.';
+  return `<div id="peta-host">${top}`+
     `<div class="mapw"><svg id="msv"><defs><pattern id="gr" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" style="fill:var(--line)"/></pattern><marker id="ma" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#A3A3A3"/></marker><marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3B82F6"/></marker></defs><rect width="100%" height="100%" fill="url(#gr)"/><g id="mg"><g id="eg"></g><g id="ng"></g></g><rect id="srect" class="selrect" x="0" y="0" width="0" height="0" visibility="hidden"/></svg></div>`+
-    `<p class="peta-help sub" style="margin-top:8px">${help}</p>`;
+    `<p class="peta-help sub" style="margin:0;padding:6px 12px;flex:none">${help}</p></div>`;
 }
 
 /* ╔══════════════════════════════════════════════════════════╗
@@ -184,7 +183,7 @@ function drawMap(){
   nodes.forEach(p => {
     const inn = s.passages.reduce((k,x) => k + x.choices.filter(c => c.to === p.id).length, 0);
     const t = p.title.length > 17 ? p.title.slice(0,16)+'…' : p.title;
-    n += `<g class="nd${p.start?' st':''}${sel===p.id?' on':''}${selectIds.has(p.id)?' sel':''}" data-id="${p.id}" transform="translate(${p.x} ${p.y})"><rect width="140" height="70" rx="12"/><text x="12" y="30" class="t1">${esc(t)}</text><text x="12" y="52" class="t2">${p.choices.length} keluar · ${inn} masuk</text>${p.start?'<text x="118" y="18" class="stt">★</text>':''}</g>`;
+    n += `<g class="nd${p.start?' st':''}${sel===p.id?' on':''}${selectIds.has(p.id)?' sel':''}" data-id="${p.id}" transform="translate(${p.x} ${p.y})"><rect width="140" height="70" rx="12"${ideWarna(p)?` style="stroke:${ideWarna(p)};stroke-width:2.5;fill:${ideWarna(p)}26"`:''}/><text x="12" y="30" class="t1">${esc(t)}</text><text x="12" y="52" class="t2">${p.choices.length} keluar · ${inn} masuk</text>${p.start?'<text x="118" y="18" class="stt">★</text>':''}</g>`;
   });
 
   n += kodeNodesHTML(s, nodes, kodeFs);
@@ -192,17 +191,17 @@ function drawMap(){
   $('ng').innerHTML = n;
   applyView();
 
-  // Fit, Cari, + Bagian, + Sub-bab ada di topbar (topbar.js). Di sini hanya Ubah untuk yang dipilih
-  // (bagian → pDlg, skrip → sDlg). Pilih/zoom/Rapikan/Sambungkan/Hapus sengaja tanpa tombol (aksinya masih ada).
+  // Tombol + Bagian/+ Sub-bab/Cari/Pilih ada di vMap (peta-top). Di sini hanya aksi untuk yang dipilih.
+  // TIDAK ada tombol Fit/pusatkan (dihapus total: navigasi cukup pan + zoom).
   let tb = '';
   if (selectMode) {
     tb += `<button class="sm" data-a="selmode">✕ Batal</button>`;
     tb += `<button class="sm" data-a="selall">Pilih Semua</button>`;
     if (selectIds.size > 0) tb += `<button class="sm del" data-a="seldel">Hapus (${selectIds.size})</button>`;
-  } else if (sel && P(s, sel)) {
-    tb += `<button class="sm" data-a="ep" data-id="${sel}">Ubah</button>`;
-  } else if (sel && (s.files||[]).some(f => f.id === sel)) {
-    tb += `<button class="sm" data-a="es" data-id="${sel}">Ubah skrip</button>`;
+  } else if (sel && nodes.some(x => x.id === sel)) {
+    tb += `<button class="sm" data-a="ep" data-id="${sel}">Buka di Editor</button>`;
+  } else if (sel && kodeFs.some(f => f.id === sel)) {
+    tb += `<button class="sm" data-a="es" data-id="${sel}">Buka skrip</button>`;
   }
   const mtb = $('mtb');
   if(mtb) mtb.innerHTML = tb;

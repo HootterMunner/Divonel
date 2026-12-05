@@ -46,17 +46,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="player/player.css">
 <link rel="stylesheet" href="editor/css/editor.css">
-<link rel="stylesheet" href="editor/css/editor-nav.css">
 <link rel="stylesheet" href="editor/css/editor-peta-node.css">
-<link rel="stylesheet" href="editor/css/editor-kode.css">
-<link rel="stylesheet" href="editor/css/editor-split.css">
-<link rel="stylesheet" href="editor/css/editor-sidebar-lipat.css">
-<link rel="stylesheet" href="editor/css/topbar.css">
-<link rel="stylesheet" href="editor/css/topbar-mobile.css">
-<link rel="stylesheet" href="editor/css/editor-sidebar.css">
 <link rel="stylesheet" href="editor/css/editor-peta.css">
 <link rel="stylesheet" href="editor/css/editor-akhir.css">
 <link rel="stylesheet" href="editor/css/filter.css">
+<link rel="stylesheet" href="editor/css/ide.css"> <!-- layout IDE: dimuat TERAKHIR -->
 </head>
 <body>
 <nav id="nav"></nav>
@@ -75,17 +69,20 @@
 <script src="editor/aset.js"></script>
 <script src="editor/aset-ui.js"></script>
 <script src="editor/ekspor.js"></script>
-<script src="editor/tampilan/menu.js"></script>        <!-- sebelum topbar.js -->
-<script src="editor/tampilan/topbar.js"></script>
+<script src="editor/tampilan/menu.js"></script>        <!-- sebelum ide/ide-topbar.js -->
 <script src="editor/tampilan/tampilan.js"></script>
 <!-- Tampilan Pustaka & Editor (dulu satu berkas tampilan-editor.js), tiap fitur mandiri -->
-<script src="editor/tampilan/kartu.js"></script>
-<script src="editor/tampilan/editor-crumb.js"></script>
-<script src="editor/tampilan/editor-sidebar.js"></script>
-<script src="editor/tampilan/editor-isi.js"></script>
-<script src="editor/tampilan/editor-utama.js"></script>
+<!-- IDE (blueprint): state/data, topbar, sidebar, editor, panel -->
+<script src="editor/ide/ide-data.js"></script>
+<script src="editor/ide/ide-topbar.js"></script>
+<script src="editor/ide/ide-sidebar.js"></script>
+<script src="editor/ide/ide-teks.js"></script>
+<script src="editor/ide/ide-kode.js"></script>
+<script src="editor/ide/ide-properti.js"></script>
+<script src="editor/ide/ide-aset.js"></script>
+<script src="editor/ide/ide-editor.js"></script>
+<script src="editor/ide/ide-panel.js"></script>
 <script src="editor/tampilan/pustaka.js"></script>
-<script src="editor/tampilan/kode.js"></script>        <!-- vKode (tab Kode) -->
 <script src="editor/tampilan/panduan.js"></script>     <!-- vGuide (Panduan) -->
 <script src="editor/peta/peta.js"></script>
 <script src="editor/peta/peta-interaksi.js"></script>
@@ -97,9 +94,8 @@
 <script src="editor/dialog/pemilih-bagian.js"></script> <!-- pemilihBagian -->
 <script src="editor/dialog/pilihan-opsi.js"></script>  <!-- cOpts, chapterParentOpts, tOpts, jalur, fOpts -->
 <script src="editor/dialog/sambung.js"></script>       <!-- link, joinChain, chain -->
-<script src="editor/dialog/dialog-pilihan.js"></script> <!-- rc, grab -->
-<script src="editor/dialog/dialog-skrip.js"></script>  <!-- KA, sDlg, setupSambung -->
-<script src="editor/dialog/dialog-bagian.js"></script> <!-- pDlg, one -->
+<script src="editor/dialog/dialog-bagian.js"></script> <!-- one -->
+<script src="editor/aksi/aksi-ide.js"></script>
 <script src="editor/aksi/aksi-akun.js"></script>
 <script src="editor/aksi/aksi-bagian.js"></script>
 <script src="editor/aksi/aksi-cerita.js"></script>

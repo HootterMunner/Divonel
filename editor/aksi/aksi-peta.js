@@ -21,10 +21,8 @@ function aksiPeta(a,id,el,s){
   if(f)f(id==='hapus');
   return 'stop';
 }
-    case 'fit':fitView(S());go=false;break;
-    case 'resetview':resetView(S());go=false;break;
     case 'cari':dialogCari(S());go=false;break;
-    case 'teleport':{D.close();teleportKe(S(), id);return 'stop'}
+    case 'teleport':{D.close();if(docView==='map')teleportKe(S(),id);else{ideBukaBerkas('p',id);render()}return 'stop'}
     case 'nc':one('Bab baru','',v=>s.chapters.push({id:uid(),title:v,parent:null}));go=false;break;
     case 'ncs':one('Sub-bab baru','',v=>{
   if(!s.chapters.find(x=>x.id===id))return;
@@ -35,7 +33,7 @@ function aksiPeta(a,id,el,s){
       dlg(`<h2>Ubah bab</h2><label>Nama</label><input id="f1" value="${esc(c.title)}"><label>Induk bab</label><select id="f2">${chapterParentOpts(s,c.id,c.parent||'')}</select>${btns()}`,
         ()=>{const t=$('f1').value.trim();if(!t){$('f1').focus();return false}c.title=t;c.parent=$('f2').value||null});
       go=false;break}
-    case 'dc':ask('Hapus bab ini? Sub-bab di dalamnya dipindah ke induknya, bagian di dalamnya menjadi tanpa bab.',()=>{const c=s.chapters.find(x=>x.id===id),parent=c?c.parent:null;s.chapters.forEach(x=>{if(x.parent===id)x.parent=parent});s.passages.forEach(p=>{if(p.chapter===id)p.chapter=null});s.chapters=s.chapters.filter(x=>x.id!==id);if(edPath===id)edPath=parent||null});go=false;break;
+    case 'dc':ask('Hapus bab ini? Sub-bab di dalamnya dipindah ke induknya, bagian di dalamnya menjadi tanpa bab.',()=>{const c=s.chapters.find(x=>x.id===id),parent=c?c.parent:null;s.chapters.forEach(x=>{if(x.parent===id)x.parent=parent});s.passages.forEach(p=>{if(p.chapter===id)p.chapter=null});s.chapters=s.chapters.filter(x=>x.id!==id)});go=false;break;
     case 'mz':{const r=$('msv').getBoundingClientRect();if(id==='0'){view={x:20,y:20,k:1};applyView()}else zoom(id==='+'?1.25:.8,r.width/2,r.height/2);go=false;break}
     case 'mconn':conn=!conn;go=false;drawMap();break;
     case 'mlay':{

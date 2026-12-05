@@ -89,9 +89,9 @@ $('app').addEventListener('pointerup',e=>{
   }
   if(d.id){
     if(d.jenis==='folder'){masukFolder(s,d.id);render();return}
-    if(d.jenis==='kode'){const now=Date.now();if(lastTap.id===d.id&&now-lastTap.t<350){lastTap={};sel=d.id;drawMap();sDlg(d.id);return}lastTap={id:d.id,t:now};sel=d.id;drawMap();return}
+    if(d.jenis==='kode'){const now=Date.now();if(lastTap.id===d.id&&now-lastTap.t<350){lastTap={};sel=d.id;drawMap();ideBukaBerkas('f',d.id);render();return}lastTap={id:d.id,t:now};sel=d.id;drawMap();return}
     if(conn&&sel&&sel!==d.id){const a=P(s,sel),b=P(s,d.id);if(a&&b&&!a.choices.some(c=>c.to===b.id))a.choices.push({id:uid(),text:b.title,to:b.id});conn=false;save()}
-    else{const now=Date.now();if(d.link||(lastTap.id===d.id&&now-lastTap.t<350)){lastTap={};sel=d.id;if(d.touch){drawMap();lembarMenuBagian(d.id)}else pDlg(d.id);return}lastTap={id:d.id,t:now};sel=d.id}
+    else{const now=Date.now();if(d.link||(lastTap.id===d.id&&now-lastTap.t<350)){lastTap={};sel=d.id;if(d.touch){drawMap();lembarMenuBagian(d.id)}else{ideBukaBerkas('p',d.id);render()}return}lastTap={id:d.id,t:now};sel=d.id}
   }else{sel=null;conn=false}
   drawMap();
 });

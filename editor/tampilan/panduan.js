@@ -1,5 +1,5 @@
 /* ═══ editor/tampilan/panduan.js — Panduan menulis skrip (4 tingkat + lanjutan + JS + Otomatis) ═══
-   vGuide: dipanggil render() saat panduanAktif di docView==='kd'. */
+   vGuide: dipakai ide/ide-editor.js saat berkas aktif = Panduan (ideAktif.t==='g'). */
 function vGuide(){
   const ex=(id,t)=>`<div class="kd" id="${id}">${esc(t)}</div><button class="sm" data-a="cpg" data-id="${id}">Salin contoh</button>`;
   return head('Panduan','Cara menulis skrip')+'<div class="row" style="margin:-4px 0 10px"><button class="sm" data-a="guide-toggle">← Kembali ke Kode</button></div>'+

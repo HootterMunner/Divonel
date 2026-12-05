@@ -1,11 +1,11 @@
 /* ═══ editor/aksi.js — pengendali klik/ubah ═══
    Satu pengendali klik: tiap aksi (data-a) diteruskan ke modul aksi-*.js sampai ada yang menanganinya.
-   Urutan muat: aksi-nav, aksi-peta, aksi-bagian, aksi-skrip, aksi-cerita, aksi-akun, lalu aksi.js (TERAKHIR). */
+   Urutan muat: aksi-ide (modul pertama), aksi-nav, aksi-peta, aksi-bagian, aksi-skrip, aksi-cerita, aksi-akun, lalu aksi.js (TERAKHIR). */
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]');if(!el)return;
   const a=el.dataset.a,id=el.dataset.id,s=S();
   const r=aksiPlay(a,id,el);if(r!==undefined){if(r)render();return}
-  for(const modul of [aksiNav,aksiPeta,aksiBagian,aksiSkrip,aksiCerita,aksiAkun]){
+  for(const modul of [aksiIde,aksiNav,aksiPeta,aksiBagian,aksiSkrip,aksiCerita,aksiAkun]){
     const h=modul(a,id,el,s);
     if(h===undefined)continue;          // bukan aksi modul ini
     if(h==='stop')return;               // sudah selesai, tanpa render
