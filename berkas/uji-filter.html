@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Halaman uji filter (stub)</title>
+<link rel="stylesheet" href="../player/player.css">
+<link rel="stylesheet" href="../editor/css/editor.css">
+<link rel="stylesheet" href="../editor/css/editor-sidebar.css">
+<link rel="stylesheet" href="../editor/css/filter.css">
+</head><body>
+<!-- Halaman uji untuk uji-filter.mjs: memuat filter-menu.js ASLI dengan stub seperlunya (esc, prefBaca). -->
+<div id="atas" style="height:10px"></div>
+<div id="h1" style="max-width:360px;margin:8px 16px"></div>
+<div id="isi" style="height:560px"></div>
+<div id="h2" style="max-width:360px;margin:8px 16px"></div>
+<dialog id="dlgx"><h2>Dialog uji</h2><div id="h3"></div><button id="tutupx" onclick="document.getElementById('dlgx').close()">Tutup</button></dialog>
+<script>
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+window.__pref={};
+const prefBaca=(k,d)=>window.__pref[k]||d;
+</script>
+<script src="../editor/dialog/filter-menu.js"></script>
+</body></html>

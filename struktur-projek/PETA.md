@@ -52,6 +52,8 @@ berkas/                 berkas pendukung proyek (bukan bagian aplikasi)
   README.md             ringkasan proyek
   LICENSE               lisensi MIT
   uji-gambar-latar.mjs  skrip uji Playwright untuk fitur gambar latar
+  uji-filter.mjs        skrip uji Playwright sistem filter (A: halaman stub, B: aplikasi asli 360×740)
+  uji-filter.html       halaman stub untuk bagian A (memuat filter-menu.js asli)
 
 struktur-projek/        dokumen peta & perencanaan untuk AI/manusia (bukan bagian aplikasi)
   PETA.md               dokumen ini (peta konteks AI, kondisi sekarang)
@@ -88,14 +90,24 @@ editor/                 hanya editor, TIDAK ikut ekspor
                         Hanya deklarasi function (kecuali const KA), urutan antar-berkas tidak kritis.
     pilihan-opsi.js     pembantu <option>: cOpts, chapterParentOpts, tOpts, jalur, fOpts
     sambung.js          sambungan otomatis antar bagian dalam bab: link, joinChain, chain
+    filter-menu.js      SISTEM FILTER TERPADU (mesin + tampilan). Mesin: turunanFolder, filterKosong/Ada/Aktif/Bersih,
+                        cocokFilter(state,dimensi,item) (murni), ingatan filterBaca/filterTulis/filterIngatAktif.
+                        Tampilan: filterMenu(host,{dimensi,awal,kunci,onUbah,ringkasan}) → {get,set,tutup,hitungan,cocok}:
+                        tombol Filter + chip + popover DUA tingkat (dimensi → nilai). Jenis dimensi: satu (radio),
+                        banyak (kotak centang, ATAU), pohon (folder/bab, dibuka di tempat). Antar-dimensi = DAN.
+                        Dimensi baru (Warna/Tag/Status node) cukup menambah definisi dimensi. CSS: css/filter.css.
+    pemilih-bagian.js   pemilihBagian (cari + Filter + daftar): dimensi Status (Semua/★ Favorit/Terakhir dibuka) + Bab (pohon);
+                        kunci ingatan 'pilih-bagian' (dibagi Pilihan cerita & Ubah skrip)
     dialog-pilihan.js   rc (dialog pilihan cerita), grab (baca isian ke tmp)
     dialog-skrip.js     KA (atribut textarea kode), sDlg (dialog skrip), setupSambung (cari bagian + filter bab)
-    dialog-bagian.js    pDlg (dialog bagian + gambar latar #pgb + skrip tersambung dengan cari skrip + filter
-                        Semua/Tercentang/Belum dicentang/Tanpa folder/folder), one() (dialog satu input).
+    dialog-bagian.js    pDlg (dialog bagian + gambar latar #pgb + skrip tersambung dengan cari skrip + Filter:
+                        Status Semua/Tercentang/Belum dicentang/★ Favorit + Folder pohon; kunci ingatan 'skrip-bagian',
+                        hanya Semua/★ Favorit yang diingat), one() (dialog satu input).
                         Sambungan otomatis (nama skrip = judul bagian) bisa dimatikan per bagian: p.noAuto
                         (daftar id skrip; dibaca player.js, ditulis pDlg, dibersihkan sDlg saat disambung manual).
     dialog-luar.js      Preferensi: prefBaca/prefTulis (localStorage 'editor.pref.*'), prefDlg, simpanDlg,
                         tanyaKeluarDlg, penangan ketuk di luar pop-up (tanya / langsung simpan / abaikan).
+                        Juga preferensi 'ingatFilter' (ya|tidak; select #pf2 di prefDlg).
                         Hanya editor. Butuh D/onSave (player.js), save, render. Dimuat sebelum mulai.js.
 
   tampilan/
@@ -108,11 +120,13 @@ editor/                 hanya editor, TIDAK ikut ekspor
                         render() (Pustaka / Main split / Peta / Kode),
                         split resizer, live update editor→play (postMessage debounce 500 ms),
                         recentLoad/recentSave/recentClean/recentPush
-    kartu.js            komponen kartu: pCard (kartu bagian), folderCard (kartu bab)
+    kartu.js            komponen kartu: pCard (kartu bagian, tombol ★ data-a="fav"), folderCard(s,c,n?) (kartu bab; n = jumlah tersaring)
     editor-crumb.js     chapterPath (jalur bab) + edBreadcrumb
-    editor-sidebar.js   sidebarHTML (pohon bab di sidebar Editor)
-    editor-isi.js       edRoot (isi "Semua bab") + edInside (isi dalam satu bab)
-    editor-utama.js     vEd — perakit: sidebar + breadcrumb + isi (hanya boleh SATU vEd)
+    editor-sidebar.js   sidebarHTML (pohon bab di sidebar Editor; ikut tersaring oleh bar Editor)
+    editor-isi.js       edRoot (isi "Semua bab") + edInside (isi dalam satu bab), edPs/edAdaIsi (penyaringan bagian/bab)
+    editor-utama.js     vEd — perakit: sidebar + breadcrumb + bar cari/Filter + isi (hanya boleh SATU vEd).
+                        Juga state & fungsi bar Editor: edFilter, edFm, ED_DIMENSI, edAktif, edCocok, edDaftar,
+                        edSegarkan (gambar ulang isi + sidebar di tempat), edBarPasang (dipanggil render())
     pustaka.js          vLib (daftar cerita / Pustaka)
     kode.js             vKode — tab Kode (daftar skrip/folder, status sambungan, tombol Panduan/Aset)
     panduan.js          vGuide — Panduan menulis skrip (4 tingkat + lanjutan + JS + Otomatis)
@@ -148,6 +162,8 @@ editor/                 hanya editor, TIDAK ikut ekspor
                         mode mobile drawer & desktop fixed
     editor-peta.css     Peta fullscreen (app-map), breadcrumb, seleksi, ramah jari, hasil cari (.cres)
     editor-akhir.css    map-lock (touch-action), .cres-head, #app.edit-mode [data-edit]
+    filter.css          sistem filter (kelas fm-*: tombol, chip, popover, pohon), .ed-fbar (bar Editor), .ed-fav (★ kartu).
+                        Dimuat SETELAH editor-akhir.css. Tidak memakai .cres/.cres-item.
 
   aksi/                 dispatcher & modul aksi (SATU pengendali klik)
     aksi.js             dispatcher: aksiPlay dulu → aksiNav, aksiPeta, aksiBagian, aksiSkrip,
@@ -156,7 +172,7 @@ editor/                 hanya editor, TIDAK ikut ekspor
                         undo/redo, open, edpath, laci (desktop: sidebarBuka; mobile: laci+.open)
     aksi-peta.js        mapnav, selmode, selall, seldel, passtep, fit, resetview, cari, teleport,
                         nc, ncs (findFreeSpot), rc (chapterParentOpts), dc, mz, mconn, mlay
-    aksi-bagian.js      np, mnp (findFreeSpot dari tengah viewport), ep, st, chn, dp,
+    aksi-bagian.js      np, mnp (findFreeSpot dari tengah viewport), ep, st, chn, dp, fav (★ kartu: toggle p.fav),
                         ch (dialog pilihan + validasi), addc, rmc, ds, cpg, sel, dbg,
                         pgb/pgp/pgx (gambar latar)
     aksi-skrip.js       nf, rf, df, ns, es, mks, dfl, awal (parseAwal), aset, aadd, adel
@@ -240,6 +256,7 @@ editor/css/topbar-mobile.css
 editor/css/editor-sidebar.css
 editor/css/editor-peta.css
 editor/css/editor-akhir.css
+editor/css/filter.css              ← setelah editor-akhir.css
 ```
 
 Aturan urutan:
@@ -278,6 +295,10 @@ Aturan urutan:
 | Peta — alat (Fit, Reset, Teleport, hapus terpilih 2 tahap) dan panel debug | `editor/peta/peta-alat.js` |
 | Cari bagian, dialog login dan cloud | `editor/tampilan/cari-cloud.js` (dialogCari, loginDlg, emailLoginDlg, cloudDlg, cloudListDlg) |
 | Dialog bagian (pDlg) + gambar latar bagian (#pgb), one() | `editor/dialog/dialog-bagian.js` (+ `editor/aset-ui.js` untuk pgbRender) |
+| Sistem filter (dimensi, chip, popover, ingatan) / menambah dimensi baru | `editor/dialog/filter-menu.js` + `editor/css/filter.css` |
+| Pemilih bagian (Pilihan cerita, Ubah skrip) | `editor/dialog/pemilih-bagian.js` |
+| Bar cari + Filter Editor, penyaringan kartu & sidebar | `editor/tampilan/editor-utama.js` (+ `editor-isi.js`, `editor-sidebar.js`) |
+| ★ favorit di kartu bagian | `editor/tampilan/kartu.js` (pCard) + `editor/aksi/aksi-bagian.js` (case `fav`) |
 | Dialog skrip (sDlg, setupSambung) | `editor/dialog/dialog-skrip.js` |
 | Dialog pilihan cerita (rc, grab) | `editor/dialog/dialog-pilihan.js` |
 | Isi dropdown bab/induk bab/tujuan/folder (cOpts, chapterParentOpts, tOpts, fOpts, jalur) | `editor/dialog/pilihan-opsi.js` |
@@ -286,7 +307,7 @@ Aturan urutan:
 | Tab Kode (daftar skrip/folder, status sambungan, tombol Aset) | `editor/tampilan/kode.js` (vKode) + `editor/css/editor-kode.css` |
 | Panduan (4 tingkat + lanjutan + JS + Otomatis) | `editor/tampilan/panduan.js` (vGuide) |
 | Sambungan skrip ke bagian (otomatis nama sama, centang manual, `noAuto`) | `player/player.js` (terhubung) + `editor/dialog/dialog-bagian.js` (pDlg) + `editor/dialog/dialog-skrip.js` (sDlg, setupSambung) |
-| Preferensi (menu Setting) dan perilaku ketuk di luar pop-up | `editor/dialog/dialog-luar.js` + `editor/tampilan/menu.js` |
+| Preferensi (menu Setting): ketuk di luar pop-up, Ingat filter | `editor/dialog/dialog-luar.js` + `editor/tampilan/menu.js` |
 | Dispatcher klik (urutan modul aksi, kontrak nilai kembali) | `editor/aksi/aksi.js` + `editor/aksi/aksi-*.js` |
 | Autosave in-place, tutup laci, sync lokal→cloud | `editor/aksi/aksi-tambahan.js` |
 | Startup aplikasi (inisialisasi(), muatUI(), auto sync cloud) | `editor/aksi/mulai.js` |
@@ -315,6 +336,8 @@ Aturan urutan:
 4. **Format ekspor JSON dibekukan** (path aset saja, tanpa data gambar). Ekspor HTML menyisipkan gambar latar yang dipakai sebagai data URI lewat `inlineSiap`/`denganInline` (hanya untuk .html; .json dan `bangunGame` tidak berubah).
 5. **State UI global lintas berkas (jangan deklarasikan ulang):**
    - `tampilan.js`: diPustaka, docView, splitMode, sidebarBuka, panduanAktif, editMode, edPath, laci, sel, hist, tmp, cur, more, recentCache.
+   - `editor-utama.js`: edFilter (`{_sid,cari,st}`, state bar cari/Filter Editor), edFm (instans filterMenu bar Editor), ED_DIMENSI.
+   - `filter-menu.js`: tanpa state global (hanya fungsi + `_fmIngat`, `_fmKunci`).
    - `peta.js`: view, drag, conn, pend, lastTap, pinch, mapPath, selectMode, selectIds, hapusLanjut, viewPerLevel.
    - `aksi-tambahan.js`: _editTimer.
    - `aset-ui.js`: pgbVal.
@@ -432,7 +455,10 @@ Disimpan per cerita di localStorage (`cerita.recent.<storyId>`), maks 12 ID, dua
 - Listener Peta didaftarkan global: `$('app')` untuk pointerdown/pointermove/pointerup/wheel; `document` untuk touchstart/touchmove/touchend/touchcancel/popstate. Semua memfilter lewat `e.target.closest('#msv')`.
 - `edgesHTML` tidak murni (bergantung `sel` untuk highlight). `drawMap` memutasi state (c.x/c.y/p.x/p.y diisi `findFreeSpot` bila null).
 - Variabel CSS lintas berkas: `--nav-h` (44 px mobile / 40 px desktop, didefinisikan editor.css, dipakai editor-peta.css); `--rb-h: 100px` (didefinisikan topbar.css, dipakai editor-sidebar.css).
-- `.cres`/`.cres-item` (di editor-peta.css) dipakai lintas fitur: dialogCari dan cloudListDlg.
+- `.cres`/`.cres-item` (di editor-peta.css) dipakai lintas fitur: dialogCari, cloudListDlg, dan DAFTAR hasil di pemilihBagian. Popover filter TIDAK memakainya (kelas `fm-*` di filter.css).
+- **Sistem filter** (`filter-menu.js`): state `{[idDimensi]: nilai}` (satu → string, pohon → null | `'__root'` | id, banyak → array). `item` untuk `cocokFilter` boleh berisi string/array/Set per dimensi (mis. `status:new Set(['fav','rec'])`). Ingatan di localStorage `editor.filter.<idCerita>.<idTuanRumah>` (tuan rumah: `skrip-bagian`, `pilih-bagian`, `sidebar`), hanya dimensi `ingat:true` (atau fungsi), nilai tak valid dibuang saat dimuat; preferensi `editor.pref.ingatFilter` = `ya` (bawaan) | `tidak` (tidak membaca/menulis). Filter hanya memengaruhi tampilan, tidak mengubah data (mis. skrip tersembunyi tetap ikut tersimpan di pDlg). Esc saat popover terbuka hanya menutup popover (listener `keydown` fase capture + `preventDefault`, bukan stopPropagation).
+- **Bar Editor**: `vEd` menaruh `#edfbar` + `#edbody`; `render()` memanggil `edBarPasang()` setelah `app.innerHTML` terpasang. Perubahan bar memanggil `edSegarkan()` (isi + sidebar diganti di tempat, iframe Play TIDAK dimuat ulang). Kolom cari/filter memakai atribut `data-tanpa-live` agar listener live-update editor→play di `tampilan.js` mengabaikannya.
+- Tombol ★ kartu: `data-a="fav"` (case `fav` di aksi-bagian.js, toggle `p.fav` + `save()` + `edSegarkan()`), diletakkan di kartu tanpa `data-a` induk (Aturan Nomor 0).
 - `@media(pointer:coarse)` di editor-sidebar.css menaikkan `button{min-height:44px}` secara global (memengaruhi semua tombol editor).
 - `:has()` dipakai di editor-sidebar.css (`#app:has(.ed-side)`) — butuh browser modern.
 - **Penanda tahap** di komentar kode (`[T3-FINAL]`, `[T3.5]`, `[FIX TOTAL]`, `[Tahap 5b]`, `[Langkah 3a]`…`[Langkah 3f]`) adalah sisa catatan dari tahap pengembangan sebelumnya. Tidak punya arti fungsional dan aman diabaikan atau dihapus. Untuk menemukannya: `grep -rnE "\[(T3|FIX TOTAL|Tahap|Langkah)" editor player`.

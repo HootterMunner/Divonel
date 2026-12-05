@@ -1,16 +1,22 @@
 /* ═══ editor/tampilan/editor-sidebar.js — sidebar Editor (pohon bab) ═══
    Mandiri. Memakai global: esc, edPath (tampilan.js).
    Aksi terkait: edpath, nc (aksi-nav.js / aksi-peta.js). CSS: editor/css/editor-sidebar.css.
-   Dipakai oleh: editor-utama.js (vEd). */
+   Bila bar Editor aktif (cari + Status): bab tanpa bagian cocok (termasuk subbab) disembunyikan, kecuali bab yang
+   sedang dibuka (edPath) dan leluhurnya; jumlah = jumlah yang cocok (edPs, editor-isi.js).
+   Dipakai oleh: editor-utama.js (vEd, edSegarkan). */
 
 function sidebarHTML(s) {
+  const aktif = edAktif();
+  const peta = s.chapters.map(c => ({ id: c.id, nama: c.title, parent: c.parent || null }));
+  const tampilBab = cid => !aktif || edAdaIsi(s, cid) || (edPath !== null && turunanFolder(peta, cid).has(edPath));
   const node = (cid, level) => {
     if (level > 20) return '';
     const c = s.chapters.find(x => x.id === cid);
     if (!c) return '';
+    if (!tampilBab(cid)) return '';
     const kids = s.chapters.filter(x => (x.parent || null) === cid);
     const active = edPath === cid;
-    const n = s.passages.filter(p => p.chapter === cid).length;
+    const n = aktif ? edPs(s, cid).length : s.passages.filter(p => p.chapter === cid).length;
     return `<div class="sb-item${active?' on':''}" data-a="edpath" data-id="${c.id}" style="padding-left:${8+level*12}px">` +
       `<span class="sb-dot"></span><span class="sb-label">${esc(c.title)}</span>${n?`<span class="cnt">${n}</span>`:''}` +
       `</div>` +

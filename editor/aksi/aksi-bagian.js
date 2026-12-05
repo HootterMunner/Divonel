@@ -27,6 +27,8 @@ function aksiBagian(a,id,el,s){
     case 'rmc':grab();tmp.splice(+id,1);rc(s,cur);go=false;break;
     case 'ds':if(onSave&&onSave()===false){go=false;break}D.close();save();render();return 'stop';
     case 'cpg':{try{navigator.clipboard.writeText($(id).textContent)}catch(_){}go=false;break}
+    case 'fav':{const p=P(s,id);if(p){if(p.fav)delete p.fav;else p.fav=true;save();
+      if(document.getElementById('edbody')){edSegarkan();go=false}else go='render'}else go=false;break}
     case 'sel':sel=sel===id?null:id;break;
     case 'dbg':if(eng)eng.dbg=!eng.dbg;go=false;break;
     case 'pgb':pgbDaftar();go=false;break;

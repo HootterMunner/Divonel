@@ -107,6 +107,7 @@ function render(){
   </div>
 `;
   app.innerHTML = html;
+  if (typeof edBarPasang === 'function') edBarPasang(); /* bar cari + Filter Editor (editor-utama.js) */
 
     const iframe = document.getElementById('play-iframe');
     if (iframe) {
@@ -166,6 +167,8 @@ document.addEventListener('pointerdown', function(e) {
 /* ╔═══ AWAL [T3] Live Update Editor → Play ═══╗ */
 document.addEventListener('input', function(e) {
   if (docView !== 'main') return;
+  /* Kolom cari/filter bukan perubahan cerita: jangan muat ulang Play (data-tanpa-live). */
+  if (e.target && e.target.closest && e.target.closest('[data-tanpa-live]')) return;
   
   const iframe = document.getElementById('play-iframe');
   if (!iframe || !iframe.contentWindow) return;

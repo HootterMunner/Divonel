@@ -1,0 +1,63 @@
+/* ═══ editor/css/filter.css — sistem filter terpadu (kelas fm-*) + bar filter Editor (ed-fbar) ═══
+   Dimuat SETELAH editor-akhir.css. Hanya memakai variabel CSS aplikasi (--card --line --t --t2 --p --p50 --bg),
+   jadi otomatis mengikuti tema gelap. Tidak memakai .cres/.cres-item. */
+
+.fm{position:relative;margin:0 0 6px}
+.fm-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.fm-b{flex:none}
+.fm-chips{display:contents}
+.fm-chip{display:inline-flex;align-items:center;max-width:100%;background:var(--p50);color:var(--p);border-radius:999px;font-size:12px;overflow:hidden}
+.fm-chip button{height:28px;min-height:28px;border:0;background:none;color:inherit;font-size:12px;border-radius:0;padding:0 8px}
+.fm-chip .fm-cb{padding-left:10px;max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fm-chip .fm-x{padding:0 10px 0 4px;font-size:16px;line-height:1}
+.fm-reset{height:28px;min-height:28px;padding:0 6px}
+.fm-n{font-size:12px;color:var(--t2);margin-left:auto;white-space:nowrap}
+.fm-n[hidden],.fm-reset[hidden],.fm-p[hidden]{display:none}
+
+/* popover */
+.fm-p{position:absolute;left:0;z-index:70;width:min(320px,100%);max-height:min(60vh,320px);overflow-y:auto;overflow-x:hidden;
+  background:var(--card);color:var(--t);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 6px 24px rgba(0,0,0,.22)}
+.fm-p:focus{outline:none}
+.fm-r{display:flex;align-items:center;gap:8px;width:100%;height:36px;min-height:36px;padding:0 10px;border:0;border-radius:6px;
+  background:none;color:var(--t);font:inherit;font-size:13px;font-weight:400;text-align:left;cursor:pointer;touch-action:manipulation}
+.fm-r:hover{background:var(--bg)}
+.fm-r:active{background:var(--bg);opacity:1}
+.fm-r:focus-visible,.fm-tg:focus-visible{outline:2px solid var(--p);outline-offset:-2px}
+.fm-r[aria-checked="true"]{font-weight:600}
+.fm-l{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fm-v{color:var(--t2);font-size:12px;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fm-g{color:var(--t2);flex:none}
+.fm-ck,.fm-box{display:inline-block;width:1.2em;flex:none;color:var(--p);text-align:center}
+.fm-box{color:var(--t)}
+.fm-c{flex:none;font-size:11px;color:var(--t2);background:var(--bg);border-radius:6px;padding:0 6px;line-height:18px}
+.fm-sep{border-top:1px solid var(--line);margin:4px 0}
+.fm-h{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);margin:0 0 4px;padding-bottom:2px}
+.fm-h .fm-back{width:auto;flex:none;color:var(--p)}
+.fm-ht{font-size:12px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fm-info{padding:10px;font-size:12px;color:var(--t2)}
+.fm-q{margin:2px 0 6px;padding:6px 10px;font-size:13px}
+
+/* pohon */
+.fm-tr{display:flex;align-items:center;padding-left:calc(var(--lv,0) * 16px)}
+.fm-tg{flex:none;width:28px;height:36px;min-height:36px;padding:0;border:0;border-radius:6px;background:none;color:var(--t2);font-size:12px;cursor:pointer}
+.fm-tg:hover{background:var(--bg)}
+.fm-kosong{display:inline-block;cursor:default}
+.fm-tr .fm-r{flex:1;min-width:0;width:auto}
+
+/* sentuh: 44 px */
+@media(pointer:coarse){
+  .fm-r,.fm-tg{height:44px;min-height:44px}
+  .fm-tg{width:40px}
+  .fm-chip button,.fm-reset{height:36px;min-height:36px}
+  .fm-b{min-height:38px}
+}
+
+/* bar filter Editor (panel utama) */
+.ed-fbar{margin:0 0 10px}
+.ed-fbar .edq{margin:0 0 6px}
+.ed-kosong{padding:16px 4px;color:var(--t2);font-size:13px}
+
+/* ★ favorit di kartu bagian */
+button.ed-fav{flex:none;height:32px;min-height:32px;width:32px;min-width:32px;padding:0;border:0;border-radius:8px;background:none;color:var(--t2);font-size:19px;line-height:1;margin:-4px -4px -4px auto}
+button.ed-fav.on{color:#F59E0B}
+@media(pointer:coarse){button.ed-fav{height:44px;min-height:44px;width:44px;min-width:44px}}

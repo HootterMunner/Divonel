@@ -13,9 +13,13 @@ function prefDlg(){
       `<select id="pf1"><option value="tanya">Tanya dulu: simpan atau tidak</option>` +
       `<option value="simpan">Langsung simpan</option>` +
       `<option value="abaikan">Tidak melakukan apa-apa</option></select>` +
+      `<label>Ingat filter pencarian (per cerita dan per tempat)</label>` +
+      `<select id="pf2"><option value="ya">Ya, ingat filter terakhir</option>` +
+      `<option value="tidak">Tidak, mulai tanpa filter</option></select>` +
       `<div class="row" style="justify-content:flex-end;margin-top:12px"><button data-a="dx">Batal</button><button class="pr" data-a="ds">Simpan</button></div>`,
-      () => { prefTulis('luarDialog', $('pf1').value); });
+      () => { prefTulis('luarDialog', $('pf1').value); prefTulis('ingatFilter', $('pf2').value); });
   $('pf1').value = prefBaca('luarDialog', 'tanya');
+  $('pf2').value = prefBaca('ingatFilter', 'ya');
 }
 
 /* Simpan isi pop-up yang sedang terbuka (sama seperti tombol Simpan). false = gagal/tidak valid. */
