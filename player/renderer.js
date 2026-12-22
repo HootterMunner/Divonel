@@ -11,7 +11,7 @@
    Ikut ke HTML ekspor. Tidak boleh memakai editor/. */
 const RENDERER={};
 function daftarRenderer(nama,r){RENDERER[nama]=r}
-const MODE_BAGIAN=['teks','vn','komik','rpg']; /* komik dan rpg belum punya renderer: jatuh ke teks */
+const MODE_BAGIAN=['teks','vn','komik','rpg']; /* rpg belum punya renderer: jatuh ke teks */
 const ORIENTASI_BAGIAN=['bebas','miring','tegak'];
 
 /* Nilai bagian, kalau kosong diwarisi dari bab (lalu bab induknya). */
@@ -35,9 +35,9 @@ function keadaanBagian(s,v){
   return{bagian:{id:v.scene,awal:!!p.start},nomor:eng.hist.length+1+(eng.base||0),bisaKembali:eng.hist.length>0,
     elemen:v.elemen.filter(e=>e.jenis!=='pilihan').map(e=>({jenis:e.jenis,isi:e.isi})),tambahan:(eng.extra||[]).slice(),
     pilihan:v.elemen.filter(e=>e.jenis==='pilihan').map(e=>({id:e.id,label:e.label,nonaktif:!!e.nonaktif,alasan:e.alasan||'',lapis:e.lapis||''})),
-    mode:modeBagian(s,p),latar:typeof p.gambar==='string'?p.gambar:'',
+    mode:modeBagian(s,p),kelas:kelasLayar(),gim:diGim(),lebar:typeof innerWidth==='number'?innerWidth:0,latar:typeof p.gambar==='string'?p.gambar:'',
     panggung:{kiri:baca('panggung.kiri'),tengah:baca('panggung.tengah'),kanan:baca('panggung.kanan')},
-    latarLama:eng.rdLatar||'',ui:{otomatis:!!(eng.ui&&eng.ui.otomatis),lewati:!!(eng.ui&&eng.ui.lewati)},
+    latarLama:eng.rdLatar||'',panggungLama:eng.rdPanggung||{},transisi:baca('panggung.transisi'),ui:{otomatis:!!(eng.ui&&eng.ui.otomatis),lewati:!!(eng.ui&&eng.ui.lewati)},
     gambarHTML:(id,kelas)=>gambarHTML(s,id,kelas)};
 }
 /* <img> untuk aset: di ekspor langsung data URI; di editor diisi aset-ui (pasangGambar). Placeholder hanya di editor/pratinjau. */
@@ -54,7 +54,7 @@ function rendererGambar(s,v){
   const k=keadaanBagian(s,v),r=rendererUntuk(k.mode),kunci=k.bagian.id+':'+k.nomor+':'+k.mode;
   if(eng.rdKunci!==kunci){eng.rdKunci=kunci;eng.rdLokal=r.awal(k,{keAkhir:!!eng.rdKeAkhir});eng.rdKeAkhir=false}
   const h=r.gambar(k,eng.rdLokal);
-  eng.rdMeja=h.permintaan;eng.rdRen=r;eng.rdKeadaan=k;eng.rdLatar=k.latar;
+  eng.rdMeja=h.permintaan;eng.rdRen=r;eng.rdKeadaan=k;eng.rdLatar=k.latar;eng.rdPanggung=k.panggung;
   if(h.tampil&&h.tampil.teks){
     eng.rdRiwayat=eng.rdRiwayat||[];const tanda=kunci+':'+eng.rdLokal.baris,akhir=eng.rdRiwayat[eng.rdRiwayat.length-1];
     if(!akhir||akhir.tanda!==tanda){eng.rdRiwayat.push({tanda,nama:h.tampil.nama||'',teks:h.tampil.teks});if(eng.rdRiwayat.length>200)eng.rdRiwayat.shift()}
@@ -85,8 +85,11 @@ function rdSelesaikanKetik(){
 }
 function rendererSesudah(s){
   rdBersih();
+  halamanPasang(s);
   if(eng&&eng.ui&&eng.ui.lewati){const v=document.querySelector('#app .vn');if(v&&v.dataset.akhir==='1')eng.ui.lewati=false}
   const t=document.querySelector('#app .vn-teks');if(!t){return}
+  const tanda=eng.rdKunci+':'+(eng.rdLokal&&eng.rdLokal.baris),sudah=eng.rdDiketik===tanda;eng.rdDiketik=tanda; /* baris yang sama digambar ulang (ganti ukuran, menu lipat): jangan diketik ulang */
+  if(sudah){rdJadwalLanjut(s);return}
   const cps=eng&&eng.ui&&eng.ui.lewati?0:KECEPATAN_TEKS[aturBaca('kecepatan','sedang')];
   if(!cps){rdJadwalLanjut(s);return}
   const w=document.createTreeWalker(t,NodeFilter.SHOW_TEXT),simpul=[];let n;while((n=w.nextNode())){simpul.push({n,asli:n.nodeValue});n.nodeValue=''}
@@ -104,7 +107,7 @@ function rendererJalankan(s,r,el){
   if(!eng||!r)return false;
   switch(r.jenis){
     case 'pilih':return aksiPlay('go',String(r.id),el);
-    case 'aksi':if(r.aksi==='bk'){eng.rdKeAkhir=true}if(r.aksi==='rs'){eng.rdRiwayat=[]}return aksiPlay(r.aksi,'',el);
+    case 'aksi':if(r.aksi==='bk'){eng.rdKeAkhir=true}if(r.aksi==='rs'){eng.rdRiwayat=[];posisiLupa(s)}return aksiPlay(r.aksi,'',el);
     case 'layar':if(eng.inti){layarMulai(s,r.id)}return false;
     case 'simpanCepat':toast(saveGame(s,'cepat')?'Simpan cepat berhasil':'Gagal menyimpan. '+(eng.simpanGalat||''));return false;
     case 'togel':{eng.ui=eng.ui||{};const v=!eng.ui[r.nama];eng.ui.otomatis=false;eng.ui.lewati=false;eng.ui[r.nama]=v;return true}

@@ -21,7 +21,7 @@ function ideTagChipsHTML(tg){
 }
 
 /* Mode (renderer) dan orientasi bagian. Kosong = ikut bawaan bab (lalu bab induk), lalu bawaan cerita: teks dan bebas. */
-const IDE_MODE=[['teks','Teks'],['vn','Visual novel'],['komik','Komik (belum ada: tampil sebagai teks)'],['rpg','RPG (belum ada: tampil sebagai teks)']];
+const IDE_MODE=[['teks','Teks'],['vn','Visual novel'],['komik','Komik'],['rpg','RPG (belum ada: tampil sebagai teks)']];
 const IDE_ORIENTASI=[['bebas','Bebas'],['miring','Miring (landscape)'],['tegak','Tegak (portrait)']];
 function ideModeHTML(s,p){
   const bab=(s.chapters||[]).find(c=>c.id===p.chapter);

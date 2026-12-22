@@ -10,6 +10,8 @@ await ed.goto(BASE+'index.html');await ed.waitForTimeout(800);
 const ekspor=(story)=>ed.evaluate(async(s)=>{db.stories.push(s);inlineJanji.delete(s.id);await inlineSiap(s.id);return await bangunGame(denganInline(s))},story);
 const buka=async(html,w,h,nama)=>{const p=await br.newPage({viewport:{width:w,height:h}});p.on('pageerror',e=>gE.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/fonts|ERR_|403/.test(m.text()))gE.push('console:'+m.text())});
   await p.route(/googleapis|jsdelivr|gstatic/,r=>r.abort());await p.route(BASE+nama,r=>r.fulfill({contentType:'text/html',body:html}));await p.goto(BASE+nama);await p.waitForTimeout(600);return p};
+const menu=async p=>{if(!await p.isVisible('button[data-a="ly-buka"]'))await p.click('.bilah-zona');await p.click('button[data-a="ly-buka"]')}; /* miring pendek: tombol ada di bilah tersembunyi */
+const cepat=async(p,label)=>{const t=`.vn-cepat button:has-text("${label}")`;if(!await p.locator(t).count())await p.click('.vn-cepat button:has-text("⋯")');await p.click(t)}; /* miring pendek: tombol sekunder dilipat */
 const dasar=(id,ekstra={})=>({version:'1.2',id,title:'Tata '+id,awal:'slot = 30\nskor = 1',chapters:[{id:'c1',title:'B'}],folders:[],files:[],
   passages:[{id:'p1',title:'Satu',chapter:'c1',x:0,y:0,start:true,content:'Bagian satu',choices:[{id:'a',text:'Lanjut',to:'p2'}]},{id:'p2',title:'Dua',chapter:'c1',x:0,y:0,content:'Bagian dua',choices:[]}],...ekstra});
 /* ── 1. dialog bisa digulir, tidak terpotong ── */
@@ -17,7 +19,7 @@ const panjang=Array.from({length:30},(_,i)=>({tipe:'teks',teks:'Baris panjang no
 const html1=await ekspor(dasar('tt1',{layar:{menu:{akar:{tipe:'jendela',judul:'Menu panjang',isi:[...panjang,{tipe:'tombol',label:'Tutup',aksi:{aksi:'tutupLayar'}}]}}}}));
 for(const [w,h] of [[844,390],[390,780]]){
   const p=await buka(html1,w,h,`g1-${w}.html`);
-  await p.click('button[data-a="ly-buka"]');await p.waitForTimeout(400);
+  await menu(p);await p.waitForTimeout(400);
   const m=await p.evaluate(()=>{const d=document.getElementById('dlg'),r=d.getBoundingClientRect(),cs=getComputedStyle(d);return{buka:d.open,atas:r.top,bawah:r.bottom,kiri:r.left,kanan:r.right,vh:innerHeight,vw:innerWidth,sh:d.scrollHeight,ch:d.clientHeight,oy:cs.overflowY}});
   ok(`Dialog ${w}x${h}: seluruh kotak dialog berada di dalam layar`,m.buka&&m.atas>=0&&m.bawah<=m.vh+0.5&&m.kiri>=0&&m.kanan<=m.vw+0.5,JSON.stringify(m));
   ok(`Dialog ${w}x${h}: isi panjang bisa digulir (overflow auto/scroll dan scrollHeight > clientHeight)`,/auto|scroll/.test(m.oy)&&m.sh>m.ch,JSON.stringify(m));
@@ -48,7 +50,7 @@ for(const [w,h] of [[844,390],[390,780]]){
   await p.click('#ly-host button:has-text("Mulai")');await p.waitForTimeout(300);
   ok(`Menu utama ${E}: Mulai menutup menu penuh dan bagian awal terlihat`,await p.evaluate(()=>!document.getElementById('ly-host'))&&/Bagian satu/.test(await p.textContent('#app')));
   /* berlapis */
-  await p.click('button[data-a="ly-buka"]');await p.waitForTimeout(250);await p.click('dialog button:has-text("Buka lapis")');await p.waitForTimeout(300);
+  await menu(p);await p.waitForTimeout(250);await p.click('dialog button:has-text("Buka lapis")');await p.waitForTimeout(300);
   m=await geo();
   ok(`Berlapis ${E}: jendela melayang di atas adegan (tidak menutup seluruh layar) dan berada di dalam layar`,/ly-berlapis/.test(m.cls)&&m.panel.w<m.vw&&m.panel.x>=0&&m.panel.r<=m.vw+0.5&&m.panel.y>=0&&m.panel.b<=m.vh+0.5,JSON.stringify(m));
   ok(`Berlapis ${E}: adegan di belakangnya tetap bisa dipakai (klik Lanjut di luar jendela berpindah bagian)`,await (async()=>{const bb=await p.evaluate(()=>{const b=document.querySelector('#app button.ch');if(!b)return null;const r=b.getBoundingClientRect(),pn=document.querySelector('#ly-host .ly-panel').getBoundingClientRect();const tabrak=!(r.right<pn.left||r.left>pn.right||r.bottom<pn.top||r.top>pn.bottom);return{tabrak}});
@@ -59,7 +61,7 @@ for(const [w,h] of [[844,390],[390,780]]){
   ok(`Berlapis ${E}: Tutup menghapus jendela dan kembali ke layar sebelumnya (menu)`,await p.evaluate(()=>!document.getElementById('ly-host')&&document.getElementById('dlg').open&&/Buka lapis/.test(document.getElementById('dlg').textContent)));
   await p.click('dialog button:has-text("Tutup")');await p.waitForTimeout(250);
   /* terbagi */
-  await p.click('button[data-a="ly-buka"]');await p.waitForTimeout(250);await p.click('dialog button:has-text("Buka bagi")');await p.waitForTimeout(300);
+  await menu(p);await p.waitForTimeout(250);await p.click('dialog button:has-text("Buka bagi")');await p.waitForTimeout(300);
   m=await geo();
   const bagi=await p.evaluate(()=>{const a=document.getElementById('app').getBoundingClientRect(),h=document.getElementById('ly-host').getBoundingClientRect();return{aKanan:a.right,aBawah:a.bottom,hKiri:h.left,hAtas:h.top,por:matchMedia('(orientation:portrait)').matches}});
   ok(`Terbagi ${E}: panel dan adegan tidak saling menimpa (adegan menyisih ke ${bagi.por?'atas':'kiri'})`,/ly-terbagi/.test(m.cls)&&(bagi.por?bagi.aBawah<=bagi.hAtas+1:bagi.aKanan<=bagi.hKiri+1),JSON.stringify(bagi));
@@ -68,7 +70,7 @@ for(const [w,h] of [[844,390],[390,780]]){
   ok(`Terbagi ${E}: tombol Esc menutup panel dan adegan kembali selebar semula`,await p.evaluate(()=>!document.getElementById('ly-host')&&!document.body.classList.contains('ly-ada-terbagi')));
   await p.click('dialog button:has-text("Tutup")');await p.waitForTimeout(250);
   /* penuh panjang: bisa digulir */
-  await p.click('button[data-a="ly-buka"]');await p.waitForTimeout(250);await p.click('dialog button:has-text("Buka penuh panjang")');await p.waitForTimeout(300);
+  await menu(p);await p.waitForTimeout(250);await p.click('dialog button:has-text("Buka penuh panjang")');await p.waitForTimeout(300);
   const bm=await p.evaluate(()=>{const h=document.getElementById('ly-host');return{sh:h.scrollHeight,ch:h.clientHeight,oy:getComputedStyle(h).overflowY}});
   ok(`Penuh ${E}: isi panjang bisa digulir`,bm.sh>bm.ch&&/auto|scroll/.test(bm.oy),JSON.stringify(bm));
   await p.mouse.move(w/2,h/2);await p.mouse.wheel(0,6000);await p.waitForTimeout(250);
@@ -95,7 +97,7 @@ for(const [w,h] of [[844,390],[390,780]]){
   ok(`VN ${E}: latar dan gambar figur (disebut di Nilai awal) ikut terbungkus di ekspor`,im.join()==='latar1:data:image,orang_a:data:image',im.join());
   const geo=await p.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();const v=r('.vn'),k=r('.vn-kotak'),c=r('.vn-cepat');return{v:[v.left,v.top,v.right,v.bottom],kb:k.bottom,ct:c.top,cb:c.bottom,vw:innerWidth,vh:innerHeight}});
   ok(`VN ${E}: panggung di dalam layar, menu cepat di bawah kotak teks tanpa menimpa`,geo.v[0]>=0&&geo.v[2]<=geo.vw+0.5&&geo.v[3]<=geo.vh+0.5&&geo.kb<=geo.ct+0.5&&geo.cb<=geo.v[3]+0.5,JSON.stringify(geo));
-  const klik=async()=>{await p.click('.vn-ketuk',{position:{x:20,y:20}});await p.waitForTimeout(150)};
+  const klik=async()=>{await p.click('.vn-ketuk',{position:{x:60,y:90}});await p.waitForTimeout(150)};
   await klik();
   ok(`VN ${E}: ketukan saat mengetik menampilkan baris utuh dulu`,/huruf demi huruf\.$/.test(await p.textContent('.vn-teks')));
   await klik();await klik();await p.waitForTimeout(100);await klik().catch(()=>{});
@@ -103,10 +105,10 @@ for(const [w,h] of [[844,390],[390,780]]){
   ok(`VN ${E}: pilihan muncul di baris terakhir`,await p.locator('.vn-pilihan .ch').count()===1&&/Baris ketiga/.test(await p.textContent('.vn-teks')));
   await p.click('.vn-cepat button:has-text("Mundur")');await p.waitForTimeout(700);
   ok(`VN ${E}: Mundur kembali satu baris`,/Baris kedua/.test(await p.textContent('.vn-teks')));
-  await p.click('.vn-cepat button:has-text("Riwayat")');await p.waitForTimeout(250);
+  await cepat(p,'Riwayat');await p.waitForTimeout(250);
   ok(`VN ${E}: Riwayat menampilkan baris yang sudah dibaca`,/Riwayat/.test(await p.textContent('#dlg'))&&/Baris kedua/.test(await p.textContent('#dlg')));
   await p.click('dialog button:has-text("Tutup")');await p.waitForTimeout(200);
-  await p.click('.vn-cepat button:has-text("Lewati")');await p.waitForTimeout(700);
+  await cepat(p,'Lewati');await p.waitForTimeout(700);
   ok(`VN ${E}: Lewati melaju sampai pilihan lalu berhenti`,await p.locator('.vn-pilihan .ch').count()===1&&await p.evaluate(()=>!eng.ui.lewati));
   await p.click('.vn-pilihan .ch');await p.waitForTimeout(500);
   ok(`VN ${E}: memilih menjalankan efek dan pindah bagian`,await p.evaluate(()=>eng.inti.status.baca('skor')===1)&&/bagian dua/.test(await p.textContent('.vn-teks')));
@@ -115,9 +117,9 @@ for(const [w,h] of [[844,390],[390,780]]){
   if(w<h){await p.click('.putar button');await p.waitForTimeout(250);ok(`Orientasi ${E}: ajakan bisa dilewati (bukan paksaan)`,await p.locator('.putar').count()===0)}
   await p.click('.vn-cepat button:has-text("Mundur")');await p.waitForTimeout(300);
   ok(`VN ${E}: Mundur di baris pertama membatalkan pilihan (kembali ke bagian satu, baris terakhir, skor 0)`,await p.evaluate(()=>eng.inti.status.baca('skor')===0)&&/Baris ketiga/.test(await p.textContent('.vn-teks')));
-  await p.click('.vn-cepat button:has-text("Simpan cepat")');await p.waitForTimeout(200);
+  await cepat(p,'Simpan cepat');await p.waitForTimeout(200);
   ok(`VN ${E}: Simpan cepat menulis simpanan`,await p.evaluate(()=>!!localStorage.getItem('cerita-save-vn1-cepat')));
-  await p.click('.vn-cepat button:has-text("Otomatis")');await p.click('.vn-cepat button:has-text("Menu")');await p.waitForTimeout(200);
+  await cepat(p,'Otomatis');await cepat(p,'Menu');await p.waitForTimeout(200);
   await p.click('dialog button:has-text("Pengaturan")');await p.click('dialog button:has-text("instan")');await p.click('dialog button:has-text("singkat")');await p.click('dialog button:has-text("Tutup")');await p.click('dialog button:has-text("Tutup")');await p.waitForTimeout(200);
   ok(`VN ${E}: pengaturan kecepatan teks dan jeda tersimpan`,await p.evaluate(()=>localStorage.getItem('divonel-atur-kecepatan')==='instan'&&localStorage.getItem('divonel-atur-jeda')==='singkat'));
   await p.click('.vn-pilihan .ch');await p.waitForTimeout(400);await p.click('.vn-pilihan .ch');await p.waitForTimeout(400);
@@ -126,7 +128,7 @@ for(const [w,h] of [[844,390],[390,780]]){
 }
 /* Otomatis maju sendiri */
 {const p=await buka(html3,844,390,'g3-oto.html');await p.evaluate(()=>{localStorage.clear();localStorage.setItem('divonel-atur-kecepatan','instan');localStorage.setItem('divonel-atur-jeda','singkat')});await p.reload();await p.waitForTimeout(400);
-  await p.click('.vn-cepat button:has-text("Otomatis")');await p.waitForTimeout(2600);
+  await cepat(p,'Otomatis');await p.waitForTimeout(2600);
   ok('VN: Otomatis maju sendiri sampai pilihan tanpa diketuk',await p.locator('.vn-pilihan .ch').count()===1);await p.close()}
 /* Menu utama + Lanjutkan */
 {const html4=await ekspor(dasar('tt4',{menuUtama:true}));const p=await buka(html4,844,390,'g4.html');await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(500);

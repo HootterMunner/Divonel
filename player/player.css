@@ -88,29 +88,118 @@ body.ly-ada-terbagi #app{margin-right:min(380px,42%)}
 .vn-lapis{position:absolute;inset:0;pointer-events:none}
 .vn-lapis button,.vn-lapis .vn-kotak{pointer-events:auto}
 .vn-latar{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.vn-larut{animation:vn-muncul .5s ease both}
-.vn-figur{position:absolute;bottom:0;height:88%;width:34%;display:flex;align-items:flex-end;justify-content:center;animation:vn-muncul .35s ease both}
+/* Transisi latar dan figur */
+.vn-masuk{animation:vn-muncul .5s ease both}
+.vn-keluar{animation:vn-hilang .5s ease both}
+.vn-masuk.vn-t-fade{animation:vn-muncul .3s ease .3s both}
+.vn-keluar.vn-t-fade{animation:vn-hilang .3s ease both}
+.vn-ekspresi .vn-masuk{animation-duration:.2s;animation-delay:0s}
+.vn-ekspresi .vn-keluar{animation-duration:.2s}
+@keyframes vn-hilang{from{opacity:1}to{opacity:0}}
+.vn-figur{position:absolute;bottom:0;height:88%;width:34%}
 .vn-kiri{left:2%}.vn-tengah{left:33%}.vn-kanan{right:2%}
-.vn-orang{max-width:100%;max-height:100%;object-fit:contain}
+.vn-orang{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:bottom}
 .rd-kosong{display:flex;align-items:center;justify-content:center;border:2px dashed #999;border-radius:8px;min-width:80px;min-height:80px;padding:8px;font-size:12px;color:#bbb}
 img.vn-latar.rd-kosong,.vn-latar.rd-kosong{width:auto;height:auto;align-items:flex-start}
 .vn-l-ui{display:flex;flex-direction:column;justify-content:flex-end}
 .vn button.vn-ketuk{position:absolute;inset:0;width:100%;height:100%;background:transparent;border:0;margin:0;padding:0;cursor:pointer}
-.vn-kotak{position:relative;margin:0 8px 40px;padding:10px 14px;min-height:64px;max-height:45%;overflow:auto;border-radius:12px;background:rgba(10,10,14,.8);font-size:16px;line-height:1.5;cursor:pointer}
+.vn-kotak{position:relative;margin:0 8px 6px;flex:none;padding:10px 14px;min-height:64px;max-height:45%;overflow:auto;border-radius:12px;background:rgba(10,10,14,.8);font-size:16px;line-height:1.5;cursor:pointer}
 .vn-nama{font-weight:700;color:#9ec5ff;margin-bottom:2px}
 .vn-judul{color:#ddd;font-weight:600;opacity:.8}
 .vn-lanjut{position:absolute;right:12px;bottom:6px;font-size:12px;opacity:.7}
+.vn-isi{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end}
 .vn-pilihan{position:relative;display:flex;flex-direction:column;gap:6px;align-items:center;margin:40px 8px 8px;min-height:0;overflow:auto;pointer-events:auto}
 .vn-pilihan .ch{width:min(440px,100%);margin:0;flex:none}
 .vn-tamat{background:rgba(10,10,14,.8);padding:6px 12px;border-radius:8px;margin:0}
-.vn-cepat{position:absolute;left:0;right:0;bottom:6px;display:flex;gap:4px;justify-content:center;flex-wrap:wrap;padding:0 4px}
+.vn-cepat{position:relative;display:flex;gap:4px;justify-content:center;flex-wrap:wrap;padding:0 4px 6px;flex:none}
 .vn-cepat button{background:rgba(10,10,14,.75);color:#eee;border:0;border-radius:8px;padding:4px 9px;margin:0;font-size:12px;cursor:pointer}
 .vn-cepat button.on{background:#2563eb}
 @keyframes vn-muncul{from{opacity:0}to{opacity:1}}
 .putar{display:none;position:fixed;inset:0;z-index:40;background:rgba(10,10,14,.92);color:#fff;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:12px}
 @media (orientation:portrait){.putar-miring{display:flex}}
 @media (orientation:landscape){.putar-tegak{display:flex}}
-/* Menu cepat VN tidak boleh menimpa kotak teks: tingginya tetap, kotak teks diberi ruang sebesar itu. */
 .vn-cepat button{height:30px;min-height:0;line-height:1;white-space:nowrap}
-.vn-kotak{margin-bottom:42px}
-@media (orientation:portrait){.vn-cepat{display:grid;grid-template-columns:repeat(3,1fr)}.vn-kotak{margin-bottom:76px}}
+@media (orientation:portrait){.vn-cepat{display:grid;grid-template-columns:repeat(3,1fr)}}
+
+/* ── Game hasil ekspor: huruf minimal 16px, target sentuh minimal 44px ── */
+body.gim{font-size:16px}
+body.gim button{min-height:44px;min-width:44px;height:auto;font-size:16px}
+body.gim .sub,body.gim .card p,body.gim .mt,body.gim .badge,body.gim small,body.gim .toast,body.gim .err,body.gim .vn-nama,body.gim .vn-lanjut,body.gim .ly-host,body.gim dialog{font-size:16px}
+body.gim summary{min-height:44px;display:flex;align-items:center}
+body.gim .vn-cepat button{height:44px;padding:0 12px}
+
+/* ── Panggung penuh layar (game ekspor) ── */
+.stage.penuh{position:fixed;inset:0;margin:0;padding:0;min-height:0;background:var(--bg);z-index:10;overflow:hidden}
+.bilah-zona{display:none}
+.stage.penuh>.bilah-zona{display:flex;position:absolute;top:0;left:0;right:0;height:48px;justify-content:flex-end;align-items:flex-start;background:transparent;border:0;border-radius:0;padding:env(safe-area-inset-top,0px) calc(6px + env(safe-area-inset-right,0px)) 0 0;margin:0;z-index:5}
+.bilah-zona span{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;background:rgba(10,10,14,.55);color:#fff;font-size:20px}
+.stage.penuh>.kepala{display:none;position:absolute;top:0;left:0;right:0;z-index:6;margin:0;padding:6px calc(58px + env(safe-area-inset-right,0px)) 6px calc(10px + env(safe-area-inset-left,0px));padding-top:calc(6px + env(safe-area-inset-top,0px));background:var(--card);color:var(--t);box-shadow:0 4px 16px rgba(0,0,0,.25);align-items:center}
+.stage.penuh>.kepala h1{font-size:18px;margin:0}.stage.penuh>.kepala .sub{margin:0}
+.stage.penuh.bilah-tampil>.kepala{display:flex}
+.stage.penuh.bilah-tampil>.bilah-zona{z-index:7;left:auto;width:56px}
+.stage.penuh .vn{position:absolute;inset:0;width:100%;height:100%;min-height:0;aspect-ratio:auto;border-radius:0;margin:0}
+.stage.penuh .vn-l-figur{left:max(0px,calc((100% - 100vh*16/9)/2));right:max(0px,calc((100% - 100vh*16/9)/2));left:max(0px,calc((100% - 100dvh*16/9)/2));right:max(0px,calc((100% - 100dvh*16/9)/2))}
+.stage.penuh .vn-l-ui{padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+body.ly-ada-terbagi .stage.penuh{right:min(380px,42%)}
+@media (orientation:portrait){body.ly-ada-terbagi .stage.penuh{right:0;bottom:46%}}
+@media (orientation:portrait){.stage.penuh .vn-figur{width:62%}.stage.penuh .vn-kiri{left:-4%}.stage.penuh .vn-tengah{left:19%}.stage.penuh .vn-kanan{right:-4%}}
+
+/* ── Kelas "miring pendek" (tinggi < 500px) ── */
+.stage.penuh .vn.kel-pendek .vn-isi.ada-pilihan{flex-direction:row;align-items:flex-end;justify-content:flex-start;gap:8px;padding:0 8px;pointer-events:none}
+.stage.penuh .vn.kel-pendek .ada-pilihan .vn-kotak{order:0;flex:1 1 0;min-width:0;margin:0 0 6px;max-height:calc(100% - 6px)}
+.stage.penuh .vn.kel-pendek .ada-pilihan .vn-pilihan{order:1;flex:1 1 0;min-width:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:max-content;align-content:safe end;align-self:stretch;gap:6px;margin:48px 0 6px}
+.stage.penuh .vn.kel-pendek .vn-pilihan .ch{width:100%}
+.stage.penuh .vn.kel-pendek .vn-tamat{grid-column:1/-1}
+.stage.penuh>.tx-halaman{position:absolute;inset:0;box-sizing:border-box;padding:8px calc(14px + env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) calc(14px + env(safe-area-inset-left,0px))}
+.tx-jendela{height:100%;overflow:hidden}
+.tx-kolom{position:relative;height:100%;column-count:2;column-gap:24px;column-fill:auto;orphans:1;widows:1;overflow-wrap:anywhere}
+.tx-halaman[data-kolom="3"] .tx-kolom{column-count:3}
+.tx-kolom>.row:first-child{margin-right:0}
+.tx-halaman .tx-kolom h2{font-size:18px;margin:0}
+.tx-halaman.gulir .tx-jendela{overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.tx-henti{position:absolute;top:0;height:1px;scroll-snap-align:start;scroll-snap-stop:always;pointer-events:none}
+.tx-hal{position:absolute;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(2px + env(safe-area-inset-bottom,0px));font-size:16px;line-height:18px;color:var(--t2)}
+.tx-pilih{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.tx-pilih.grid{display:grid;grid-template-columns:1fr 1fr}
+.tx-pilih.grid,.tx-pilih.sedikit{break-inside:avoid}
+.tx-pilih.panjang{break-inside:auto}
+.tx-pilih .ch{margin:0;padding:6px 10px;break-inside:avoid}
+.tx-pilih>.empty,.tx-pilih>.lainnya,.tx-pilih>.sub{grid-column:1/-1}
+.tx-pilih .empty{padding:8px}
+.tx-pilih .lainnya .ch{margin-bottom:6px}
+body.gim .stage .pc{font-size:var(--huruf,16px)!important}
+body.gim .stage .ch{font-size:var(--huruf,16px)}
+body.gim .vn-kotak{font-size:var(--huruf,16px)}
+.stage.penuh .tx-halaman .pc{margin-top:6px!important}
+.stage.penuh:has(>.tx)>.bilah-zona{left:auto;width:44px;height:44px;padding:0}
+/* mode teks: ketuk tengah sudah memunculkan bilah, jadi ☰ tidak digambar agar tidak memakan lebar baca (tetap bisa difokus keyboard) */
+.stage.penuh:has(>.tx)>.bilah-zona:not(:focus-visible){opacity:0}
+
+/* Kurangi gerak (preferensi sistem): tanpa animasi dan transisi; gambar lama langsung hilang. */
+@media (prefers-reduced-motion:reduce){.vn *,.stage,body.gim *{animation:none!important;transition:none!important;scroll-behavior:auto!important}.vn-keluar{display:none}}
+.bgi.rd-kosong{align-items:flex-start;justify-content:center;padding-top:40%;object-fit:fill}
+.ly-gambar.rd-kosong{display:flex}
+
+/* ── Renderer komik ── */
+.km-img{display:block}
+.km-balon{margin:0 0 8px!important;padding:8px 12px;background:var(--card);color:var(--t);border:1px solid var(--line);border-radius:14px;white-space:pre-wrap}
+.km-nama{color:var(--p)}
+.km-gulir .km-panel{margin:0 0 14px}
+.km-gulir .km-gbr{margin:0 0 6px}
+.km-gulir .km-img{width:100%;height:auto;border-radius:8px}
+.km-gbr .rd-kosong{width:100%;min-height:160px;box-sizing:border-box}
+.stage.penuh>.km-halaman{position:absolute;inset:0}
+.km-jendela{width:100%;height:100%;overflow:hidden}
+.km-lintasan{display:flex;height:100%}
+.km-halaman .km-panel{flex:0 0 100%;min-width:0;display:flex;gap:10px;box-sizing:border-box;height:100%;padding:8px calc(8px + env(safe-area-inset-right,0px)) calc(22px + env(safe-area-inset-bottom,0px)) calc(8px + env(safe-area-inset-left,0px))}
+.km-halaman .km-gbr{flex:3 1 0;min-width:0;min-height:0;position:relative}
+.km-halaman .km-gbr .km-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.km-halaman .km-teks{flex:2 1 0;min-width:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;justify-content:safe center;padding-top:44px}
+.km-halaman .tanpa-gambar{justify-content:center}
+.km-halaman .tanpa-gambar .km-teks{flex:0 1 640px}
+.km-pilih{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.km-pilih .ch{margin:0;flex:none}
+.km-halaman .km-pilih{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.km-halaman .km-pilih>.sub{grid-column:1/-1}
+body.gim .km-balon{font-size:var(--huruf,16px)!important}
+.stage.penuh:has(>.km)>.bilah-zona{left:auto;width:56px}

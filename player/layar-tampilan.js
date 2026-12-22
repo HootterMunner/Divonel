@@ -26,7 +26,7 @@ function layarHTML(semua,atas,k,mejaBersama){
       case 'teks':{if(c.gaya==='judul')return `<h1 class="ly-judul">${T(c.teks,ini)}</h1>`;const gaya=c.gaya==='sub'||c.gaya==='mt'?c.gaya:'';return `<p${gaya?` class="${gaya}"`:''}>${T(c.teks,ini)}</p>`}
       case 'tombol':{const on=hidup(c,ini)&&!tanpaAksi;const lb=(c.ikon?esc(c.ikon)+' ':'')+T(c.label,ini);
         return on?`<button type="button" class="ly-tombol"${minta(c.aksi,ini)}>${lb}</button>`:`<button type="button" class="ly-tombol" disabled>${lb}</button>`}
-      case 'gambar':{const src=k.aset?k.aset(c.aset):'';return `<img class="ly-gambar" alt="" data-aset="${T(c.aset,ini)}"${src?` src="${esc(src)}"`:''}>`}
+      case 'gambar':{const src=k.aset?k.aset(c.aset):'';const nama=T(c.aset,ini);return src?`<img class="ly-gambar" alt="" data-aset="${nama}" src="${esc(src)}">`:(typeof window!=='undefined'&&(window.PRATINJAU||(typeof kaitScene!=='undefined'&&kaitScene))?`<span class="ly-gambar rd-kosong">${nama}</span>`:'')}
       case 'bar':{const v=+layarNilai(c.nilai,kk,ini),m=c.maks===undefined?100:+layarNilai(c.maks,kk,ini);const p=m>0&&Number.isFinite(v)?Math.max(0,Math.min(100,v/m*100)):0;
         return `<div class="ly-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${Number.isFinite(m)?m:100}" aria-valuenow="${Number.isFinite(v)?v:0}"><i style="width:${p.toFixed(1)}%"></i></div>`}
       case 'kartu':{const on=hidup(c,ini)&&!tanpaAksi&&c.aksi!==undefined;const tn=c.tanda!==undefined?` data-tanda="${T(c.tanda,ini)}"`:'';

@@ -21,9 +21,20 @@ function ideAsetHTML(s,A){
   }
   return `<div class="ide-sec"><span>Pratinjau</span></div><div class="aset-pv" id="ide-apv">Memuat…</div>`+
     `<div class="ide-sec"><span>Info</span></div><div class="aset-meta" id="ide-ameta"></div>`+
+    ideAsetMetaHTML(s,A.id)+
     `<div class="ide-sec"><span>Dipakai oleh</span></div><div id="ide-apakai"></div>`+
     `<div class="ide-sec"><span>Zona bahaya</span></div><button type="button" class="del" data-a="ide-hapus" style="border:1px solid var(--err)">🗑 Hapus aset ini</button>`;
 }
+
+/* Keterangan aset (skema): disimpan tiap kali kolom diubah. */
+function ideAsetMetaHTML(s,id){
+  const m=metaAset(s,id);if(!m)return '';
+  const isi=(k,label,v)=>`<label for="ide-am-${k}">${label}</label><input id="ide-am-${k}" data-am="${k}" data-tanpa-live value="${esc(v)}">`;
+  return `<div class="ide-sec"><span>Keterangan</span></div><label for="ide-am-jenis">Jenis</label><select id="ide-am-jenis" data-am="jenis" data-tanpa-live>${ASET_JENIS.map(j=>`<option value="${j}"${j===m.jenis?' selected':''}>${j}</option>`).join('')}</select>`+
+    isi('tag','Tag (pisahkan dengan koma)',m.tag.join(', '))+isi('gaya','Nama gaya',m.gaya)+
+    `<label for="ide-am-prompt">Prompt asal</label><textarea id="ide-am-prompt" data-am="prompt" data-tanpa-live rows="3">${esc(m.prompt)}</textarea>`+isi('lisensi','Lisensi',m.lisensi);
+}
+try{document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.am;if(!k)return;const s=S(),A=ideAktif;if(!s||!A||A.t!=='a'||!A.id)return;if(ubahMetaAset(s,A.id,{[k]:e.target.value}))save()})}catch(e){}
 
 async function ideAsetPasang(s,A){
   ideAsetCabut();ideAsetTok++;ideAsetBaru=null;

@@ -12,7 +12,8 @@ function inlineSiap(id){
       /* selain latar/suara bagian: gambar yang id-nya disebut dalam teks bertanda kutip di Nilai awal, skrip, efek pilihan, atau layar (mis. figur panggung VN) */
       const teks=JSON.stringify([x.awal,x.layar,(x.files||[]).map(f=>f.code),x.passages.map(p=>[p.masuk,(p.choices||[]).map(c=>c.efek)])]);
       const disebut=Object.keys(daftarAset(x)).filter(g=>String((entriCerita(x,g)||{}).tipe||'').startsWith('image/')&&[`\\"${g}\\"`,`"${g}"`,`'${g}'`].some(q=>teks.includes(q)));
-      const pakai=[...new Set([...x.passages.flatMap(p=>[p.gambar,p.suara]).filter(g=>typeof g==='string'&&entriCerita(x,g)),...disebut])];
+      const panel=x.passages.flatMap(p=>[...String(p.content||'').matchAll(/^[ \t]*\[panel:\s*([\w.-]+)\s*\][ \t]*$/gim)].map(m=>m[1])).filter(g=>entriCerita(x,g)); /* gambar panel komik */
+      const pakai=[...new Set([...x.passages.flatMap(p=>[p.gambar,p.suara]).filter(g=>typeof g==='string'&&entriCerita(x,g)),...disebut,...panel])];
       for(const g of pakai){
         const r=await asetGet(id,g).catch(()=>null);
         if(!r||!(r.blob instanceof Blob)||!/^(image|audio)\//.test(String(r.tipe)))continue;
@@ -32,7 +33,7 @@ function denganInline(x){
 /* Sumber kode game untuk ekspor HTML: berkas di folder player/ dibaca lewat fetch lalu disisipkan ke HTML ekspor.
    Daftar ini HARUS sama dengan <link>/<script> player/ di index.html (urutan = urutan muat).
    Di file:// browser memblokir fetch: pengguna memilih berkas player/ sekali lewat tombol (lihat pilihSumber). */
-const BERKAS_PLAYER={css:['player/player.css'],js:['player/mesin.js','player/mesin-dasar.js','player/mesin-status.js','player/mesin-ekspresi.js','player/mesin-efek.js','player/mesin-periksa.js','player/mesin-tampilan.js','player/mesin-modul.js','player/mesin-inti.js','player/mesin-teks.js','player/mesin-akhir.js','player/dsl-ekspresi.js','player/dsl.js','player/player-data.js','player/player-ui.js','player/player-tampilan.js','player/layar-data.js','player/layar-tampilan.js','player/layar-awal.js','player/renderer.js','player/renderer-teks.js','player/renderer-vn.js','player/player-aksi.js','player/player-simpan.js','player/player-riwayat.js','player/player-suara.js']};
+const BERKAS_PLAYER={css:['player/player.css'],js:['player/mesin.js','player/mesin-dasar.js','player/mesin-status.js','player/mesin-ekspresi.js','player/mesin-efek.js','player/mesin-periksa.js','player/mesin-tampilan.js','player/mesin-modul.js','player/mesin-inti.js','player/mesin-teks.js','player/mesin-akhir.js','player/dsl-ekspresi.js','player/dsl.js','player/player-data.js','player/player-ui.js','player/player-halaman.js','player/player-tampilan.js','player/layar-data.js','player/layar-tampilan.js','player/layar-awal.js','player/renderer.js','player/renderer-teks.js','player/renderer-vn.js','player/renderer-komik.js','player/player-aksi.js','player/player-simpan.js','player/player-riwayat.js','player/player-suara.js']};
 class SumberGagal extends Error{}
 const sumberManual=new Map(); // jalur berkas → teks, hanya jika dipilih manual (cadangan untuk file://)
 let janjiSumber=null;
@@ -73,7 +74,7 @@ async function bangunGame(x){
   const{css,js}=await sumberPlayer();
   const data=JSON.stringify(x).replace(/</g,'\\u003c'),S1='<'+'script>',S2='</'+'script>';
   const boot=`const STORY=${data};
-db={stories:[STORY],active:STORY.id};db.stories.forEach(migrasi);
+db={stories:[STORY],active:STORY.id};db.stories.forEach(migrasi);document.body.classList.add('gim');
 function render(){$('app').innerHTML=vPlay(S())}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el&&aksiPlay(el.dataset.a,el.dataset.id,el))render()});
 render();`;

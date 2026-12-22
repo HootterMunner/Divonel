@@ -28,7 +28,9 @@ function aksiPlay(a,id,el){
     case 'go':if(eng&&eng.inti){let lb='Pilihan';try{const el=eng.inti.tampilan().elemen.find(x=>x.jenis==='pilihan'&&x.id===(/^\d+$/.test(id)?+id:id));if(el)lb='Setelah “'+el.label+'”'}catch(e){}riwayatMulai(lb);sinkronNyata();try{eng.inti.mulaiCatat();let oke=false;try{oke=eng.inti.kirim({aksi:'pilih',id:/^\d+$/.test(id)?+id:id})}finally{var u=eng.inti.selesaiCatat()}if(oke){if(u){eng.hist.push(u);if(eng.hist.length>BATAS_RIWAYAT){eng.hist.shift();eng.base=(eng.base||0)+1}}else{eng.base=(eng.base||0)+eng.hist.length;eng.hist=[]}eng.dirty=true}}catch(e){warn('Tidak bisa dilanjutkan: '+e.message)}riwayatSelesai()}return true;
     case 'bk':if(eng&&eng.hist.length){eng.inti.urungkan(eng.hist.pop());eng.extra=[];eng.lastScene=eng.inti.tampilan().scene;eng.dirty=true}return true;
     case 'bisu':suaraAtur(!suaraBisu());return true;
-    case 'rs':if(s)hapusAuto(s.id);eng=null;return true;
+    case 'bilah':bilahTogel();return false;
+    case 'layar-penuh':layarPenuhTogel();return false;
+    case 'rs':if(s){hapusAuto(s.id);posisiLupa(s)}eng=null;return true;
     case 'jejak':if(eng)eng.jejakBuka=!eng.jejakBuka;return true;
     case 'riwayat':if(eng)eng.riwayatBuka=!eng.riwayatBuka;return true;
     case 'jejak-hapus':if(eng&&eng.inti&&eng.inti.jejak)eng.inti.jejak.bersihkan();return true;
@@ -129,7 +131,7 @@ function layarJalankan(s,r){
     case 'simpanCepat':if(D.open)D.close();toast(saveGame(s,'cepat')?'Simpan cepat berhasil':'Gagal menyimpan. '+(eng.simpanGalat||''));return true;
     case 'mundur':if(D.open)D.close();return aksiPlay('bk','',null);
     case 'riwayat':layarBuka(st,'riwayat',{});layarTampil(s);return false;
-    case 'atur':aturTulis(r.kunci,r.nilai);if(r.kunci==='volume'&&suara.el)suara.el.volume=+r.nilai/100;toast('Pengaturan disimpan');return false;
+    case 'atur':aturTulis(r.kunci,r.nilai);if(r.kunci==='volume'&&suara.el)suara.el.volume=+r.nilai/100;toast('Pengaturan disimpan');return r.kunci==='huruf'||r.kunci==='baca';
     case 'bisu':aksiPlay('bisu','',null);return true;
     case 'lewati':case 'otomatis':{if(D.open)D.close();return rendererJalankan(s,{jenis:'togel',nama:r.jenis})}
     case 'pindahKe':if(D.open)D.close();layarLangkah('Pindah ke '+r.id,()=>eng.inti.pindahKe(String(r.id)));return true;

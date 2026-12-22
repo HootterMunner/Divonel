@@ -9,6 +9,7 @@ function stageCss(){
   if(t.aksen)c.push(`--p:${z(t.aksen)}`);
   if(t.font)c.push(`font-family:${({serif:'Georgia,serif',mono:'ui-monospace,monospace',sans:'inherit'})[t.font]||z(t.font)}`);
   if(t.ukuran)c.push(`font-size:${Math.max(12,Math.min(24,+t.ukuran||14))}px`);
+  if(diGim())c.push(`--huruf:${Math.max(16,Math.min(24,+aturBaca('huruf','16')||16))}px`);
   const f=eng&&eng.fx&&eng.fx.masuk;if(f)c.push(`animation:fin ${f}ms ease both`);
   return c.join(';');
 }
@@ -21,14 +22,14 @@ function latarGambar(s){
     const p=P(s,eng.inti.tampilan().scene),g=p&&typeof p.gambar==='string'?p.gambar:'';
     if(!g)return '';
     let src='';
-    if(!kaitScene){const a=s.aset&&Object.prototype.hasOwnProperty.call(s.aset,g)?s.aset[g]:null,d=a&&typeof a.data==='string'?a.data:'';if(!DATA_GAMBAR.test(d))return '';src=` src="${d}"`}
+    if(!kaitScene){const a=s.aset&&Object.prototype.hasOwnProperty.call(s.aset,g)?s.aset[g]:null,d=a&&typeof a.data==='string'?a.data:'';if(!DATA_GAMBAR.test(d))return window.PRATINJAU?`<div class="bgi rd-kosong">${esc(g)}</div>`:'';src=` src="${d}"`}
     return `<img class="bgi" alt="" data-gambar="${esc(g)}"${src}>`;
   }catch(e){return ''}
 }
 function cssBagian(s){try{const sc=eng&&eng.inti&&eng.inti.tampilan().scene,p=sc&&P(s,sc);if(!p)return '';return komposisi(s,p).css.replace(/<\/?style[^>]*>/gi,'').replace(/@import[^;]*;?/gi,'').replace(/expression\s*\(/gi,'x(').replace(/url\(\s*(?!['"]?data:image)[^)]*\)/gi,'none')}catch(_){return ''}}
-function vPlay(s){if(kaitScene)kaitScene(eng);setTimeout(()=>suaraSinkron(s),0);const o=vPlay0(s),g=o.includes('class="vn"')?'':latarGambar(s),css=cssBagian(s);const hasil=`<div class="stage${g?' gb':''}" style="${stageCss()}">${css.trim()?`<style>${css}</style>`:''}${g}${o}</div>`;return hasil+((kaitScene||window.PRATINJAU)?vJejak()+vRiwayat():'')}
+function vPlay(s){if(kaitScene)kaitScene(eng);setTimeout(()=>suaraSinkron(s),0);const o=vPlay0(s),vn=/class="vn[ "]/.test(o),komik=o.includes('class="km '),g=vn||komik?'':latarGambar(s),css=cssBagian(s),penuh=diGim()&&(vn||o.includes('class="tx ')||o.includes('class="km km-halaman'));const hasil=`<div class="stage${g?' gb':''}${penuh?' penuh':''}" style="${stageCss()}">${css.trim()?`<style>${css}</style>`:''}${g}${penuh?zonaBilah():''}${o}</div>`;return hasil+((kaitScene||window.PRATINJAU)?vJejak()+vRiwayat():'')}
 function vPlay0(s){
-  const h0=ok=>`<div class="row sp">${head('Main',esc(s.title))}<div class="row">${ok?'<button data-a="sv">Simpan</button><button data-a="ld">Muat</button><button data-a="ly-buka" data-id="menu">Menu</button>':''}${adaSuara(s)?`<button data-a="bisu" title="Suara latar">${suaraBisu()?'🔇':'🔊'}</button>`:''}<button data-a="rs">Mulai ulang</button></div></div>`,h=h0(false);
+  const h0=ok=>`<div class="row sp kepala">${head('Main',esc(s.title))}<div class="row">${ok?'<button data-a="sv">Simpan</button><button data-a="ld">Muat</button><button data-a="ly-buka" data-id="menu">Menu</button>':''}${adaSuara(s)?`<button data-a="bisu" title="Suara latar">${suaraBisu()?'🔇':'🔊'}</button>`:''}<button data-a="rs">Mulai ulang</button>${diGim()&&bisaLayarPenuh()?'<button data-a="layar-penuh" title="Layar penuh" aria-label="Layar penuh">⛶</button>':''}</div></div>`,h=h0(false);
   if(!s.passages.length)return h+empty('Cerita masih kosong','Tulis bagian di tab Editor.');
   if(!s.passages.some(p=>p.start))return h+empty('Tidak ada bagian awal','Tandai satu bagian sebagai awal di Editor.');
   if(!eng){layarLepas();mulaiMain(s);if(!eng.err.length){sinkronNyata();/* dengan menu utama, "Lanjutkan" ada di menu; tanpa menu utama pakai kartu lanjutkan */if(s.menuUtama===true&&layarSemua(s).utama){const e0=eng;setTimeout(()=>{if(eng===e0)layarMulai(s,'utama')},0)}else{const r=bacaRec(s.id,'auto');if(r)eng.banner=r}}}

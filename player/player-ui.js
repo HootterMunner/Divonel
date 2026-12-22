@@ -18,5 +18,30 @@ function layarPasang(tata,html){
 }
 function layarLepas(){const h=document.getElementById('ly-host');if(h)h.remove();document.body.classList.remove('ly-ada-terbagi')}
 
+/* ── Game hasil ekspor (body.gim): panggung penuh layar, bilah atas tersembunyi, layar penuh. ── */
+const diGim=()=>!!(document.body&&document.body.classList.contains('gim'));
+const bisaLayarPenuh=()=>{const e=document.documentElement;return !!((e.requestFullscreen&&document.fullscreenEnabled!==false)||e.webkitRequestFullscreen)};
+function layarPenuhTogel(){
+  try{const e=document.documentElement,ada=document.fullscreenElement||document.webkitFullscreenElement;
+    const j=ada?(document.exitFullscreen||document.webkitExitFullscreen).call(document):(e.requestFullscreen||e.webkitRequestFullscreen).call(e);
+    if(j&&j.catch)j.catch(()=>toast('Layar penuh ditolak browser'))}catch(_){toast('Layar penuh tidak didukung')}
+}
+/* Jalur ketuk di tepi atas: menampilkan bilah (judul, Simpan, Muat, Menu, Mulai ulang), lalu sembunyi sendiri. */
+const zonaBilah=()=>'<button type="button" class="bilah-zona" data-a="bilah" aria-label="Tampilkan bilah atas"><span>☰</span></button>';
+let bilahWaktu=null;
+function bilahTogel(){
+  const s=document.querySelector('#app .stage.penuh');if(!s)return;
+  const t=s.classList.toggle('bilah-tampil');clearTimeout(bilahWaktu);
+  if(t)bilahWaktu=setTimeout(()=>s.classList.remove('bilah-tampil'),6000);
+}
+
+/* Tiga kelas tata letak bersama untuk renderer: tegak | pendek (miring, tinggi < 500px) | lebar. Hanya di game ekspor. */
+const kelasLayar=()=>!diGim()?'lebar':innerHeight>innerWidth?'tegak':innerHeight<500?'pendek':'lebar';
+/* Ukuran/orientasi berubah: gambar ulang agar tata letak mengikuti kelasnya. */
+let ukuranWaktu=null,ukuranLama='';
+try{window.addEventListener('resize',()=>{clearTimeout(ukuranWaktu);ukuranWaktu=setTimeout(()=>{
+  const u=kelasLayar()+':'+innerWidth+'x'+innerHeight;if(u===ukuranLama)return;ukuranLama=u;
+  if(diGim()&&typeof eng!=='undefined'&&eng&&typeof render==='function'&&document.querySelector('#app .stage'))render()},120)})}catch(e){}
+
 /* Pemain meninggalkan layar Play (mis. pindah tab di editor): buang lapisan layar yang tertinggal. */
 try{setInterval(()=>{if(document.getElementById('ly-host')&&!document.querySelector('#app .stage')){layarLepas();if(typeof eng!=='undefined'&&eng&&eng.layar)eng.layar.tumpukan.length=0}},600)}catch(e){}

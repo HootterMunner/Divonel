@@ -1,0 +1,38 @@
+/* Uji "Ekspor paket": ZIP sah, isinya lengkap, manifest mengikuti pengaturan cerita, ikon berukuran benar, index.html bisa dimainkan. Butuh server 8765. */
+import { createRequire } from 'module';
+import { execFileSync } from 'child_process';
+import fs from 'fs';import os from 'os';import path from 'path';
+let pw;try{pw=createRequire(import.meta.url)('playwright')}catch(_){pw=createRequire('/opt/npm-tools/node_modules/')('playwright')}
+const BASE='http://localhost:8765/';let gagal=0;const ok=(n,c,d='')=>{if(!c)gagal++;console.log((c?'LULUS ':'GAGAL ')+n+(c?'':' :: '+d))};
+const br=await pw.chromium.launch(),gE=[];
+const c=await br.newContext({viewport:{width:1100,height:800},acceptDownloads:true}),ed=await c.newPage();ed.on('pageerror',e=>gE.push(e.message));
+await ed.route(/googleapis|jsdelivr|gstatic/,r=>r.abort());await ed.goto(BASE+'index.html');await ed.waitForTimeout(800);
+await ed.evaluate(()=>{db.stories.push({version:'1.2',id:'pk1',title:'Petualangan Senja',awal:'skor = 0',chapters:[{id:'c1',title:'B'}],folders:[],files:[],passages:[{id:'p1',title:'Satu',chapter:'c1',x:0,y:0,start:true,content:'Halo paket.',choices:[]}]})});
+const bukaDialog=async()=>{await ed.evaluate(()=>{const b=document.createElement('button');b.dataset.a='exp';b.dataset.id='pk1';b.id='uji-exp';b.textContent='x';document.body.appendChild(b);b.click();b.remove()});await ed.waitForTimeout(300)};
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'paket-'));let n=0;
+const unduh=async()=>{const[d]=await Promise.all([ed.waitForEvent('download'),ed.click('#dlg [data-a="dlp"]')]);const zip=path.join(dir,`p${++n}.zip`),isi=path.join(dir,`isi${n}`);await d.saveAs(zip);
+  const daftar=execFileSync('python3',['-I','-c','import zipfile,sys\nz=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None;z.extractall(sys.argv[2]);print(",".join(sorted(z.namelist())))',zip,isi]).toString().trim();
+  return{nama:d.suggestedFilename(),daftar,baca:f=>fs.readFileSync(path.join(isi,f))}};
+const png=b=>b.subarray(1,4).toString()==='PNG'?b.readUInt32BE(16)+'x'+b.readUInt32BE(20):'bukan png';
+await bukaDialog();
+ok('Paket: dialog Ekspor punya pilihan Paket (.zip) beserta pengaturan layar penuh, orientasi, warna',await ed.locator('#dlg [data-a="dlp"]').count()===1&&await ed.locator('#dlg [data-pk]').count()===3);
+const a=await unduh();
+ok('Paket: ZIP sah berisi index.html, manifest, dua ikon, README',a.nama==='petualangan-senja-paket.zip'&&a.daftar==='README.md,icon-192.png,icon-512.png,index.html,manifest.webmanifest',a.nama+' '+a.daftar);
+let m=JSON.parse(a.baca('manifest.webmanifest'));
+ok('Paket: manifest bawaan (nama, warna, layar penuh, orientasi bebas, ikon)',m.name==='Petualangan Senja'&&m.display==='fullscreen'&&m.orientation==='any'&&m.theme_color==='#111111'&&m.icons.map(i=>i.sizes).join()==='192x192,512x512',JSON.stringify(m));
+ok('Paket: ikon sementara berukuran 192 dan 512',png(a.baca('icon-192.png'))==='192x192'&&png(a.baca('icon-512.png'))==='512x512');
+ok('Paket: README menyebut Capacitor dan layanan pembuat APK',/Capacitor/.test(a.baca('README.md'))&&/PWABuilder/.test(a.baca('README.md')));
+await ed.uncheck('#dlg [data-pk="layarPenuh"]');await ed.selectOption('#dlg [data-pk="orientasi"]','miring');await ed.fill('#dlg [data-pk="warna"]','#aa3300');await ed.waitForTimeout(150);
+await ed.evaluate(async()=>{const k=document.createElement('canvas');k.width=k.height=64;const g=k.getContext('2d');g.fillStyle='#00ff00';g.fillRect(0,0,64,64);const blob=await new Promise(o=>k.toBlob(o,'image/png'));await tambahAset('pk1','logo',blob);ubahMetaAset(db.stories.find(x=>x.id==='pk1'),'logo',{jenis:'ikon'})});
+await bukaDialog();const b=await unduh();m=JSON.parse(b.baca('manifest.webmanifest'));
+ok('Paket: manifest mengikuti pengaturan cerita (tanpa layar penuh, miring, warna)',m.display==='standalone'&&m.orientation==='landscape'&&m.theme_color==='#aa3300',JSON.stringify(m));
+const hijau=await ed.evaluate(async b64=>{const i=new Image();i.src='data:image/png;base64,'+b64;await i.decode();const k=document.createElement('canvas');k.width=k.height=192;const g=k.getContext('2d');g.drawImage(i,0,0);return[...g.getImageData(96,96,1,1).data].join()},b.baca('icon-192.png').toString('base64'));
+ok('Paket: ikon diambil dari aset berjenis "ikon"',hijau==='0,255,0,255',hijau);
+const html=b.baca('index.html').toString();
+ok('Paket: index.html menaut manifest dan warna tema',/<link rel="manifest" href="manifest\.webmanifest">/.test(html)&&/name="theme-color" content="#aa3300"/.test(html));
+const p=await br.newPage({viewport:{width:844,height:390}});p.on('pageerror',e=>gE.push(e.message));await p.route(/googleapis|jsdelivr|gstatic/,r=>r.abort());
+await p.route(BASE+'pk/index.html',r=>r.fulfill({contentType:'text/html',body:html}));await p.route(BASE+'pk/manifest.webmanifest',r=>r.fulfill({contentType:'application/manifest+json',body:b.baca('manifest.webmanifest')}));
+await p.goto(BASE+'pk/index.html');await p.waitForTimeout(600);
+ok('Paket: index.html bisa dimainkan',/Halo paket\./.test(await p.textContent('#app')));
+ok('Tanpa galat JavaScript',!gE.length,gE.join('|'));
+await br.close();fs.rmSync(dir,{recursive:true,force:true});console.log(gagal?`\n${gagal} GAGAL`:'\nSemua lulus');process.exit(gagal?1:0);

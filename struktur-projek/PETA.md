@@ -223,6 +223,17 @@ Rujukan: `struktur-projek/DESAIN-KUMPULAN-HUBUNGAN.md`. Semua hubungan DIHITUNG 
 - Play di editor menerima gambar aset sebagai data URI (`ideKirimPlay`).
 - Uji: `berkas/uji-tata.mjs` (844x390 dan 390x780 pada game ekspor).
 
+### 7.12 Tampilan HP, komik, aset, paket (2026-12-22)
+
+- **Game ekspor** (`body.gim`): VN dan mode miring pendek memenuhi layar (`.stage.penuh`), bilah atas overlay, tombol layar penuh; huruf ≥16px, tombol ≥44px; "kurangi gerak" dihormati.
+- **Kelas ukuran** (`kelasLayar`): tegak | pendek (miring, tinggi <500px) | lebar. Diteruskan ke renderer sebagai `keadaan.kelas`.
+- **`player/player-halaman.js`:** halaman berkolom, cara baca halaman/gulir, posisi baca (paragraf, offset) di gudang `divonel-baca-<id>`.
+- **Transisi VN:** dissolve (bawaan), fade, tanpa (`panggung.transisi`); mati saat Lewati.
+- **`player/renderer-komik.js`:** blok = panel, `[panel: id_aset]`, "Nama: ucapan" = balon. Miring per panel, tegak bergulir.
+- **Aset:** bidang opsional jenis, tag, gaya, prompt, lisensi, ukuran (tanpa migrasi). Rujukan hilang dilaporkan Periksa; placeholder hanya di editor/pratinjau.
+- **`editor/ekspor-paket.js`:** ZIP (index.html, manifest, ikon 192/512, README). Pengaturan: `cerita.paket = {layarPenuh, orientasi, warna}`.
+- **Uji:** `uji-layar.mjs`, `uji-paket.mjs` (server 8765 di folder proyek).
+
 ### 7.9 Kenetralan, tukar teks di menu, dan panduan pemula (2026-12-17, umpan balik pemilik)
 
 Umpan balik pemilik: (1) ada hal yang terasa seperti sisa uji coba; (2) salin/tempel terasa tidak netral dan menjadi fitur dasar; (3) masih bingung cara membuat game dengan engine ini.

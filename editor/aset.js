@@ -14,6 +14,34 @@ const cariCerita=idc=>db.stories.find(x=>x.id===idc)||null;
 const daftarAset=s=>s&&s.aset&&typeof s.aset==='object'&&!Array.isArray(s.aset)?s.aset:{};
 const entriCerita=(s,id)=>{const d=daftarAset(s);return Object.hasOwn(d,id)&&d[id]&&typeof d[id]==='object'?d[id]:null};
 const pathCerita=(s,id)=>{const e=entriCerita(s,id);return e&&typeof e.path==='string'&&PATH_ASET.test(e.path)?e.path:null};
+/* ── Skema keterangan aset (bidang tambahan, boleh kosong; entri lama {path,tipe} tetap sah tanpa migrasi): jenis, tag, gaya, prompt, lisensi, ukuran. ── */
+const ASET_JENIS=['latar','karakter','splash','ikon','musik','efek'];
+const jenisBawaanAset=tipe=>String(tipe||'').startsWith('audio/')?'musik':'latar';
+function metaAset(s,id){
+  const e=entriCerita(s,id);if(!e)return null;const t=v=>typeof v==='string'?v:'';
+  return{id,tipe:t(e.tipe),jenis:ASET_JENIS.includes(e.jenis)?e.jenis:jenisBawaanAset(e.tipe),tag:Array.isArray(e.tag)?e.tag.filter(x=>typeof x==='string'):[],gaya:t(e.gaya),prompt:t(e.prompt),lisensi:t(e.lisensi),ukuran:Number.isFinite(e.ukuran)?e.ukuran:null};
+}
+function ubahMetaAset(s,id,ubah){
+  const e=entriCerita(s,id);if(!e)return false;
+  if('jenis' in ubah){if(ASET_JENIS.includes(ubah.jenis))e.jenis=ubah.jenis;else delete e.jenis}
+  if('tag' in ubah){const l=[...new Set(String(ubah.tag).split(',').map(x=>x.trim().slice(0,40)).filter(Boolean))].slice(0,20);if(l.length)e.tag=l;else delete e.tag}
+  for(const k of ['gaya','prompt','lisensi'])if(k in ubah){const v=String(ubah[k]).trim().slice(0,k==='prompt'?4000:200);if(v)e[k]=v;else delete e[k]}
+  return true;
+}
+/* Semua rujukan aset yang bisa dibaca tanpa menjalankan cerita: latar/suara bagian, gambar figur (panggung.* = "id"), dan gambar di layar. */
+function rujukanAset(s){
+  const out=[],tambah=(id,tempat,tujuan)=>{if(typeof id==='string'&&id&&!id.includes('{'))out.push({id,tempat,tujuan:tujuan||null})};
+  const figur=(teks,tempat,tujuan)=>{String(teks||'').replace(/panggung\.(?:kiri|tengah|kanan)\s*=\s*(["'])([^"'\n]*)\1/g,(m,q,id)=>{tambah(id,tempat,tujuan);return m})};
+  const komik=(teks,tempat,tujuan)=>String(teks||'').replace(/^[ \t]*\[panel:\s*([\w.-]+)\s*\][ \t]*$/gim,(m,id)=>{tambah(id,tempat,tujuan);return m});
+  figur(s.awal,'Nilai awal');
+  (s.passages||[]).forEach(p=>{const nama=`bagian "${p.title}"`,tuju={jenis:'p',id:p.id};tambah(p.gambar,`latar ${nama}`,tuju);tambah(p.suara,`suara ${nama}`,tuju);figur(p.masuk,nama,tuju);komik(p.content,`panel ${nama}`,tuju);(p.choices||[]).forEach(c=>figur(c.efek,`pilihan "${c.text}" di ${nama}`,tuju))});
+  (s.files||[]).forEach(f=>figur(f.code,`skrip "${f.name}"`,{jenis:'f',id:f.id}));
+  const jalan=(c,l,d)=>{if(!c||typeof c!=='object'||d>30)return;if(c.tipe==='gambar')tambah(c.aset,`layar "${l}"`);[].concat(c.isi||[]).forEach(x=>jalan(x,l,d+1))};
+  if(s.layar&&typeof s.layar==='object')Object.entries(s.layar).forEach(([l,v])=>jalan(v&&v.akar,l,0));
+  return out;
+}
+/* Kotak bernama untuk aset yang belum ada (hanya editor; tidak pernah ikut ke hasil ekspor). */
+const asetKosong=id=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect x="2" y="2" width="316" height="176" fill="#8884" stroke="#888" stroke-width="3" stroke-dasharray="10 6"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-size="18" fill="#666">'+String(id).replace(/[&<>"']/g,'').slice(0,40)+'</text></svg>');
 async function buatManifest(idc){
   const s=cariCerita(idc),m={versi:1,aset:{}};
   for(const id of Object.keys(daftarAset(s))){
@@ -32,7 +60,8 @@ async function tambahAset(idc,id,blob){
   const ada=entriCerita(s,id);if(ada&&ada.tipe!==tipe)throw new Error('id "'+id+'" sudah dipakai untuk jenis lain; hapus dulu');
   pastikanPersist(); // sekali per sesi; tidak ditunggu, aset tetap disimpan apa pun hasilnya
   await asetPut(idc,id,{blob,tipe,ukuran:blob.size,hash:await hashAset(blob)});
-  if(!ada||!pathCerita(s,id)){if(!s.aset||typeof s.aset!=='object'||Array.isArray(s.aset))s.aset={};s.aset[id]={path:'aset/'+id+eks,tipe}}
+  if(!ada||!pathCerita(s,id)){if(!s.aset||typeof s.aset!=='object'||Array.isArray(s.aset))s.aset={};s.aset[id]={...(ada||{}),path:'aset/'+id+eks,tipe}}
+  s.aset[id].ukuran=blob.size;
   save();
 }
 async function hapusAset(idc,id){
@@ -87,7 +116,7 @@ async function applyAset(el,idc,id,tipe){
   if(g!==genAset)return null; // scene sudah berganti selama menunggu
   el.dataset.sumber=r.sumber;
   if(r.sumber==='placeholder'){
-    if(tipe==='img'){el.src=r.url;if(!el.alt)el.alt='Aset belum tersedia'}else{el.removeAttribute('src');if(el.load)el.load()}
+    if(tipe==='img'){el.src=asetKosong(id);if(!el.alt)el.alt='Aset belum tersedia: '+id}else{el.removeAttribute('src');if(el.load)el.load()}
     if(pathCerita(cariCerita(idc),id)){ // tombol hanya bila ada path untuk diunduh
       const b=document.createElement('button');b.type='button';b.className='sm';b.textContent='Unduh aset';
       b.onclick=async()=>{b.disabled=true;b.textContent='Mengunduh…';try{await unduhAset(idc,id);await applyAset(el,idc,id,tipe)}catch(e){b.disabled=false;b.textContent='Unduh aset';toast('Gagal mengunduh aset: '+((e&&e.message)||e))}};

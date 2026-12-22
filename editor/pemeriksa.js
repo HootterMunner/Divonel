@@ -74,6 +74,10 @@ function periksa(s){
   /* 7. JavaScript tak terlacak */
   if(bebas)T('info','js-bebas',`Ada ${ind.takTerlacak.length} bagian JavaScript bebas (${ind.takTerlacak.map(x=>ind.sumber[x.sumber].label).join(', ')}). Isinya tidak bisa dilacak, jadi pemeriksaan "tidak pernah dibaca/dipanggil" dilewati.`);
   ind.catatan.forEach(c=>T('info','catatan',c));
+  /* 8. rujukan aset yang tidak ada */
+  const al=new Set();
+  if(typeof rujukanAset==='function')rujukanAset(s).forEach(r=>{if(entriCerita(s,r.id))return;const k=r.id+'|'+r.tempat;if(al.has(k))return;al.add(k);
+    T('peringatan','aset-hilang',`Aset "${r.id}" dirujuk oleh ${r.tempat}, tetapi tidak ada di daftar aset.`,r.tujuan)});
   /* satu jenis temuan terlalu banyak: tampilkan 12 pertama + ringkasan, supaya daftar tetap terbaca */
   const hit={},hasil=[];
   out.forEach(x=>{hit[x.kode]=(hit[x.kode]||0)+1;if(hit[x.kode]<=12)hasil.push(x)});

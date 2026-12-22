@@ -34,6 +34,10 @@ const LAYAR_AWAL={
     {tipe:'baris',isi:[{tipe:'tombol',label:'‹ Lebih baru',aksi:{aksi:'halamanSlot',arah:-1}},{tipe:'teks',gaya:'sub',teks:'{halaman}/{jumlahHalaman}'},{tipe:'tombol',label:'Lebih lama ›',aksi:{aksi:'halamanSlot',arah:1}}]},
     {tipe:'tombol',label:'Tutup',aksi:{aksi:'tutupLayar'}}]}},
   pengaturan:{akar:{tipe:'jendela',judul:'Pengaturan',isi:[
+    {tipe:'teks',gaya:'sub',teks:'Ukuran huruf'},
+    {tipe:'baris',isi:['16','18','20','22'].map(v=>({tipe:'tombol',label:v,aksi:{aksi:'atur',kunci:'huruf',nilai:v}}))},
+    {tipe:'teks',gaya:'sub',teks:'Cara baca saat HP miring'},
+    {tipe:'baris',isi:['halaman','gulir'].map(v=>({tipe:'tombol',label:v,aksi:{aksi:'atur',kunci:'baca',nilai:v}}))},
     {tipe:'teks',gaya:'sub',teks:'Kecepatan teks'},
     {tipe:'baris',isi:['lambat','sedang','cepat','instan'].map(v=>({tipe:'tombol',label:v,aksi:{aksi:'atur',kunci:'kecepatan',nilai:v}}))},
     {tipe:'teks',gaya:'sub',teks:'Jeda lanjut otomatis'},
