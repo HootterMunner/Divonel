@@ -83,7 +83,7 @@ Sumber kebenaran: `index.html`. `menu.js` harus sebelum `ide-topbar.js`; `mulai.
 | Topbar / menu File-Edit-Format-Pengaturan | `ide/ide-topbar.js`, `tampilan/menu.js` |
 | Pohon sidebar, cari, filter, ⚠ | `ide/ide-sidebar.js`, `ide/ide-data.js` |
 | Editor teks & pilihan | `ide/ide-teks.js` |
-| Editor kode, panggil skrip, css/js | `ide/ide-kode.js`, `player/player.js` (`pisah`,`komposisi`,`cssBagian`) |
+| Editor kode, panggil skrip, css/js | `ide/ide-kode.js`, `player/player-data.js` dan `player/player-aksi.js` |
 | Properti (tag, warna, gambar latar) | `ide/ide-properti.js` |
 | Unggah/pratinjau aset | `ide/ide-aset.js`, `aset.js` |
 | Isi Kumpulan sebagai tabel (Nilai awal) | `ide/ide-kumpulan.js`, `ide/ide-kumpulan-data.js` |
@@ -97,9 +97,10 @@ Sumber kebenaran: `index.html`. `menu.js` harus sebelum `ide-topbar.js`; `mulai.
 | Panel kanan Info/Play, kerangka | `ide/ide-panel.js`, `ide/ide-editor.js` |
 | Aksi tombol IDE | `aksi/aksi-ide.js` |
 | Peta (tampilan, tarik garis, warna node) | `peta/*.js`, `css/editor-peta*.css` |
-| Tampilan Play/pemain | `player/player.js`, `player.css` |
+| Tampilan Play/pemain | `player/player-tampilan.js`, `player-aksi.js`, `player-ui.js`, `renderer*.js`, `player.css` |
 | Layout/CSS IDE & HP | `css/ide.css` |
-| Ekspor | `ekspor.js` |
+| Ekspor | `ekspor.js`, `ekspor-paket.js`, `proyek.js` (proyek lengkap .zip) |
+| Aplikasi Windows: folder proyek, GitHub | `editor/desktop/*.js`, `desktop/` (bagian Rust) |
 | Alur menulis: tanda di Peta, `[[…]]` | `alur.js` (analisis), `ide/ide-teks.js` (saat mengetik), `tampilan/cari-cloud.js` (daftar) |
 | Formulir syarat/efek, contoh sisip | `ide/ide-formulir.js` |
 | Penyunting layar visual, tema cerita | `ide/ide-layar-visual.js` (JSON: `ide/ide-layar.js`; tema: `player/layar-data.js`) |
@@ -330,6 +331,19 @@ Rujukan desain dari pemilik: `struktur-projek/DESAIN-KUMPULAN-HUBUNGAN.md` (7 fa
 - `hubungan.js` membaca layar buatan pengguna (`{alamat}` dan `dari`), jadi Pemeriksa dan lembar Hubungan ikut menghitungnya.
 - Game hasil ekspor tidak memuat apa pun dari internet. Tes: `berkas/uji-tulis.mjs`.
 
+### 7.21 Aplikasi Windows, folder proyek, dan GitHub (2026-12-31)
+- **Satu kode.** `desktop/siapkan.mjs` menyalin `index.html`, `editor/`, `player/` ke `desktop/dist` (Google Fonts dan pustaka Cloud Sync dibuang). Modul `editor/desktop/*.js` hanya aktif bila `window.__TAURI__` ada.
+- **Folder proyek:** `proyek.json` + `aset/` + `.cadangan/` + `.divonel-sinkron.json`. Salinan kerja tetap di IndexedDB; folder ditulis sesudahnya. Perubahan di dua sisi → simpan otomatis berhenti dan bertanya.
+- **Data aplikasi** ada di `DivonelData/` di sebelah .exe (`src/lokasi.rs`); baru ke C: bila folder itu tidak bisa ditulis.
+- **Keamanan:** halaman hanya bisa menyentuh folder yang dipilih lewat dialog dan nama berkas proyek (`src/berkas.rs`); CSP tanpa `eval` dan tanpa skrip sebaris (jadi **JavaScript cerita tidak jalan di aplikasi**, tetap jalan di game ekspor); token GitHub disimpan di Windows Credential Manager dan hanya dipakai `src/github.rs`.
+- **Bangun:** `.github/workflows/windows.yml` (cabang `v1.0` dan tag `v*`). `.exe` uji dibangun dengan fitur `uji` (port debug), yang dibagikan tanpa fitur itu.
+- **Tes:** `berkas/uji-desktop.mjs` (tiruan bagian Rust dan GitHub), `cargo test`, `desktop/uji-exe.mjs` (di Windows), `berkas/uji-tutup.mjs` (penutupan).
+
+## Aturan beku sesudah v1.0
+- **Bug** = perbaiki + tes yang menangkapnya, rilis sebagai 1.0.x.
+- **Mentok** (tidak bisa dibuat dengan alat yang ada) = tulis permintaan **3 baris** (mau apa, sudah coba apa, mentok di mana), lalu masuk 1.1.
+- **Keinginan** = masuk daftar tunggu di `KEMAJUAN.md`, tidak dikerjakan di 1.0.x.
+
 ## 8. Ekspor HTML
 
 `bangunGame(x)`:
@@ -358,9 +372,9 @@ JSON (`siapkan(id,'json')`): `{version:'1.2', story:x}` — tanpa data URI. Form
 
 ## 10. Uji dan deploy
 
-- Uji: `node berkas/uji-semua.mjs` (semua; ±3 menit) atau `node berkas/uji-semua.mjs mesin tata` (sebagian) atau `--cepat` (tanpa browser). Server 8765 dinyalakan sendiri.
+- Uji: `node berkas/uji-semua.mjs` (semua; ±5 menit) atau `node berkas/uji-semua.mjs mesin tata` (sebagian) atau `--cepat` (tanpa browser). Server 8765 dinyalakan sendiri.
 - Checklist deploy: (1) semua `<link>`/`<script>` di index.html tertutup dan Console bersih; (2) `editor/aset/logo-divonel.png` ikut ter-deploy; (3) tes ekspor: Pustaka → Ekspor → Game (.html) lalu buka berkasnya (harus jalan tanpa editor); (4) tak ada galat "Identifier has already been declared".
-- Lewat `file://` fetch diblokir: pilih manual SEMUA berkas di folder player (`player.css`, `mesin*.js`, `dsl.js`, `player.js`; bukan `player.html`) di pemilih, atau jalankan server statis. Cadangan (.json) tidak butuh ini.
+- Lewat `file://` fetch diblokir: pilih manual SEMUA berkas di folder player (semua `.js` dan `player.css`; bukan `player.html`) di pemilih, atau jalankan server statis. Cadangan (.json) tidak butuh ini.
 
 ---
 

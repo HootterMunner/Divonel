@@ -29,10 +29,10 @@ jobs:
         run: cargo test --release -- --include-ignored
       - name: Bangun .exe uji (dengan port debug)
         working-directory: desktop
+        shell: bash   # di cmd, "npm" mengakhiri skrip sehingga baris berikutnya tidak jalan
         run: |
           npm run build -- --features uji
-          copy src-tauri\target\release\Divonel.exe src-tauri\target\Divonel-uji.exe
-        shell: cmd
+          cp src-tauri/target/release/Divonel.exe src-tauri/target/Divonel-uji.exe
       - name: Uji .exe yang sebenarnya, dijalankan dari D
         working-directory: desktop
         run: |

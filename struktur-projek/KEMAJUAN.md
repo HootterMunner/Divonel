@@ -12,7 +12,7 @@ Sumber tugas: prompt induk pemilik "DIVONEL MENUJU v1.0" (2026-12-25); naskah as
 - Skema v2 tidak diubah tanpa migrasi dan tes; data lama harus tetap terbuka. Renderer murni; layar tidak menjalankan kode; semua teks di-escape; ekspor mandiri dan offline; hindari pustaka baru.
 - Uji tampilan di 844x390, 740x360, 390x780, 1280x720 dengan gambar berukuran nyata; ambil tangkapan layar dan periksa. Jujur soal yang tidak diuji.
 - UI editor: hanya pilihan relevan, sisanya di "Lanjutan"; label tidak terpotong di lebar 360px.
-- Di luar cakupan: RPG, 3D, pohon evolusi, seret-letak, skema v3, pemutar musik, simpan ke GitHub, suara per baris dialog.
+- Di luar cakupan: RPG, 3D, pohon evolusi, seret-letak, skema v3, pemutar musik, suara per baris dialog. ("Simpan ke GitHub" dan aplikasi Windows diminta pemilik pada 2026-12-30.)
 
 ## Menjalankan tes
 
@@ -79,12 +79,22 @@ Hambatan yang ditemukan dan **sudah dibetulkan**:
 - Game hasil ekspor memuat font dari Google (tidak mandiri); sekarang memakai font perangkat bila Inter tidak ada
 - Formulir menawarkan nama internal `panggung.*`; pembuat layar status tidak menjelaskan kenapa daftar kumpulan kosong
 
+### I. Aplikasi Windows dan folder proyek — SELESAI setelah uji Windows di GitHub Actions lulus
+- [x] Tauri, `.exe` portable, kode web yang sama; proyek = folder (JSON + aset) dengan simpan otomatis dan cadangan
+- [x] Impor proyek dari versi web: "Ekspor › Proyek lengkap (.zip)" lalu Impor
+- [x] Data aplikasi di sebelah `.exe` (permintaan pemilik: drive D:)
+- [x] Build dan uji di `.github/workflows/windows.yml`
+
+### J. GitHub dari aplikasi — SELESAI (diuji dengan GitHub tiruan; belum dengan token asli)
+- [x] Masuk / Simpan ke GitHub / Ambil dari GitHub / Keluar; token di Windows Credential Manager
+- [x] Perubahan di dua sisi: berhenti dan tanya; tidak ada push paksa
+
 ### H. Penutupan v1.0
-- [ ] Cadangan lengkap pulang-pergi (cerita, aset, layar, tema)
-- [ ] Simpan/muat setelah muat ulang, audio setelah ketukan pertama, layar penuh, menu di semua mode
-- [ ] Perbarui "Cara membuat game", PETA.md, serah terima
-- [ ] Aturan beku di PETA.md (bug = 1.0.x; mentok = permintaan 3 baris → 1.1; keinginan = daftar tunggu)
-- [ ] Tandai v1.0, zip, laporan akhir + daftar cek HP asli
+- [x] Cadangan lengkap pulang-pergi (cerita, aset, layar, tema) — `uji-tutup.mjs`
+- [x] Simpan/muat setelah muat ulang, audio setelah ketukan pertama, layar penuh, menu di semua mode
+- [x] Perbarui "Cara membuat game", PETA.md, serah terima
+- [x] Aturan beku di PETA.md
+- [ ] Tandai v1.0, zip, laporan akhir + daftar cek HP asli dan Windows
 
 ## Keputusan kecil (bawaan yang dipilih)
 
@@ -112,7 +122,18 @@ Hambatan yang ditemukan dan **sudah dibetulkan**:
 - Daftar kumpulan menampilkan semua anggota; anggota baru yang dibuat saat bermain ikut muncul.
 - Tambahan skema yang aman untuk data lama: efek `kabar`, layar `kabar`, `{param.x}` pada `dari`, dan isi `param` pada `bukaLayar`.
 
+## Keputusan kecil (aplikasi Windows)
+
+- JavaScript cerita tidak dijalankan di aplikasi Windows (ada akses berkas dan token); di game ekspor tetap jalan.
+- Cloud Sync/Login dan Google Fonts tidak ikut ke aplikasi Windows.
+- Cadangan `proyek.json` paling sering tiap 5 menit, disimpan 30 terakhir; aset yang dibuang dipindah ke `.cadangan/aset`.
+- Menghapus cerita di Pustaka tidak menghapus foldernya.
+- Token satu per repo; "Keluar" menghapus token repo itu.
+
 ## Daftar tunggu (ditemukan, tidak menghalangi)
+
+- `.exe` belum ditandatangani (Windows menampilkan peringatan).
+- `LICENSE` terhapus dari repo pada commit "missing pustaka.js" (2026-11-27) padahal footer menautnya: tanyakan pemilik.
 
 - Daftar yang hanya satu halaman masih menampilkan baris "‹ Halaman 1 dari 1 ›" (skema belum punya "tampil bila").
 
