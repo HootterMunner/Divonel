@@ -15,7 +15,7 @@ const buang = (pola, apa) => {
   html = html.replace(pola, '');
   if (html === sebelum) throw new Error('siapkan: tidak menemukan ' + apa + ' di index.html');
 };
-buang(/^.*fonts\.(googleapis|gstatic)\.com.*\n/gm, 'huruf Google Fonts');
-buang(/^.*cdn\.jsdelivr\.net\/npm\/@supabase.*\n/gm, 'pustaka Cloud Sync');
+buang(/^.*fonts\.(googleapis|gstatic)\.com.*\r?\n/gm, 'huruf Google Fonts');
+buang(/^.*cdn\.jsdelivr\.net\/npm\/@supabase.*\r?\n/gm, 'pustaka Cloud Sync');
 writeFileSync(join(dist, 'index.html'), html);
 console.log('desktop/dist siap');

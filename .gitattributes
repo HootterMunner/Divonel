@@ -1,0 +1,2 @@
+# akhir baris sama di semua sistem (checkout Windows tidak mengubahnya jadi CRLF)
+* text=auto eol=lf
