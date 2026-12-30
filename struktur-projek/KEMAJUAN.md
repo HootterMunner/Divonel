@@ -79,7 +79,7 @@ Hambatan yang ditemukan dan **sudah dibetulkan**:
 - Game hasil ekspor memuat font dari Google (tidak mandiri); sekarang memakai font perangkat bila Inter tidak ada
 - Formulir menawarkan nama internal `panggung.*`; pembuat layar status tidak menjelaskan kenapa daftar kumpulan kosong
 
-### I. Aplikasi Windows dan folder proyek — SELESAI setelah uji Windows di GitHub Actions lulus
+### I. Aplikasi Windows dan folder proyek — SELESAI (2026-12-31; lulus uji di Windows, .exe 3,3 MB)
 - [x] Tauri, `.exe` portable, kode web yang sama; proyek = folder (JSON + aset) dengan simpan otomatis dan cadangan
 - [x] Impor proyek dari versi web: "Ekspor › Proyek lengkap (.zip)" lalu Impor
 - [x] Data aplikasi di sebelah `.exe` (permintaan pemilik: drive D:)
@@ -89,12 +89,12 @@ Hambatan yang ditemukan dan **sudah dibetulkan**:
 - [x] Masuk / Simpan ke GitHub / Ambil dari GitHub / Keluar; token di Windows Credential Manager
 - [x] Perubahan di dua sisi: berhenti dan tanya; tidak ada push paksa
 
-### H. Penutupan v1.0
+### H. Penutupan v1.0 — SELESAI (2026-12-31)
 - [x] Cadangan lengkap pulang-pergi (cerita, aset, layar, tema) — `uji-tutup.mjs`
 - [x] Simpan/muat setelah muat ulang, audio setelah ketukan pertama, layar penuh, menu di semua mode
 - [x] Perbarui "Cara membuat game", PETA.md, serah terima
 - [x] Aturan beku di PETA.md
-- [ ] Tandai v1.0, zip, laporan akhir + daftar cek HP asli dan Windows
+- [x] Tandai v1.0.0 (cabang `v1.0`), zip, laporan akhir + daftar cek HP asli dan Windows
 
 ## Keputusan kecil (bawaan yang dipilih)
 
@@ -151,4 +151,11 @@ Hambatan yang ditemukan dan **sudah dibetulkan**:
 
 ## Pertanyaan terbuka
 
-(diisi sambil jalan)
+- Kembalikan berkas `LICENSE` (MIT)? Footer menautnya tetapi berkasnya tidak ada di repo.
+- Gabungkan cabang `v1.0` ke `main`? (`main` masih versi 2026-12-05.)
+
+## Belum diuji
+
+- HP asli dan iPhone.
+- Di komputer Windows pemilik: dialog pilih folder dan "Simpan sebagai" (di uji otomatis diganti), peringatan SmartScreen.
+- GitHub sungguhan dengan token asli (diuji dengan GitHub tiruan; di Windows hanya sampai jawaban 401).

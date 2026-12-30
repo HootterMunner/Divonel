@@ -74,4 +74,4 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: >
           gh release create "$TAG" Divonel.exe --repo "$GITHUB_REPOSITORY" --title "Divonel $TAG"
-          --notes "Aplikasi Windows portable: unduh Divonel.exe lalu jalankan, tidak perlu dipasang. Butuh WebView2 (sudah ada di Windows 11 dan Windows 10 terbaru). Windows mungkin menampilkan peringatan karena berkas belum ditandatangani: pilih More info, lalu Run anyway."
+          --notes "Aplikasi Windows portable, tidak perlu dipasang. Buat folder, mis. D:\Divonel, taruh Divonel.exe di situ, lalu jalankan. Data aplikasi disimpan di folder DivonelData di sebelahnya (pindahkan keduanya bersama). Butuh WebView2 (sudah ada di Windows 11 dan Windows 10 terbaru). Windows mungkin menampilkan peringatan karena berkas belum ditandatangani: pilih More info, lalu Run anyway."
