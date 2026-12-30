@@ -58,7 +58,9 @@ function ideKumpulanHTML(s,A){
         `<td>${kmMore(a.path)}</td></tr>`).join('')+`</tbody></table></div>`+
       (tampil<t.anggota.length?`<div class="ide-row" style="margin-top:8px"><span class="ide-hint">Menampilkan ${tampil} dari ${t.anggota.length} anggota.</span><button type="button" data-a="ide-km-lagi">Tampilkan ${Math.min(per,t.anggota.length-tampil)} berikutnya</button></div>`:'');
   }
-  h+=`<div class="ide-row" style="margin-top:12px">`+(t.anggota.length?`<button type="button" class="pr" data-a="ide-km-tambah">+ Anggota</button>`:'')+`<button type="button" data-a="ide-km-isian">+ Isian</button></div>`;
+  h+=`<div class="ide-row" style="margin-top:12px;flex-wrap:wrap">`+(t.anggota.length?`<button type="button" class="pr" data-a="ide-km-tambah">+ Anggota</button><button type="button" data-a="ide-km-isian">+ Isian (semua anggota)</button><button type="button" data-a="ide-km-isian-sini">+ Isian di sini</button>`:`<button type="button" data-a="ide-km-isian">+ Isian</button>`)+
+    (kmRuas(p).length<KM_TINGKAT-1?`<button type="button" data-a="ide-km-dalam">+ Kelompok di dalam</button>`:'')+
+    `<button type="button" data-a="ide-km-tempel">📋 Salin / tempel tabel</button></div>`;
   return h;
 }
 
@@ -73,7 +75,7 @@ function kmCommit(s,rows,cek){
   /* cek: daftar baris "alamat = nilai" yang diperiksa (cepat untuk Nilai awal besar); false = tanpa periksa (operasi struktur: nama sudah divalidasi, nilai disalin dari baris yang sah) */
   const lama=s.awal;kmSimpan(s,rows);
   if(cek===false)return null;
-  try{parseAwal(Array.isArray(cek)?cek.join('\n'):s.awal)}catch(e){s.awal=lama;return e.message}
+  try{parseAwal(Array.isArray(cek)?cek.join('\n'):s.awal)}catch(e){s.awal=lama;return typeof galatSingkat==='function'?galatSingkat(s,e.message):e.message}
   return null;
 }
 const kmTetap=(s,top)=>Array.isArray(s.tetapKelompok)&&s.tetapKelompok.includes(top);
@@ -120,6 +122,34 @@ function kmAksi(a,id,el,s){
         const e=kmNamaBaru(v);if(e)return kmGagal(e);
         const r=kmRows(s);if(!kmTambahIsian(r,p,v,'0'))return kmGagal('Isian "'+v+'" sudah ada di semua anggota.');
         const g=kmCommit(s,r,false);if(g)return kmGagal(g);
+      });
+      return false;
+    }
+    case 'ide-km-isian-sini':{
+      kmTanya('Isian di sini','Nama isian untuk "'+p+'" sendiri (nilai awal 0)','',v=>{
+        const e=kmNamaBaru(v);if(e)return kmGagal(e);
+        const r=kmRows(s);if(kmAda(r,p+'.'+v))return kmGagal('Nama "'+v+'" sudah ada.');
+        kmSet(r,p+'.'+v,'0');const g=kmCommit(s,r,false);if(g)return kmGagal(g);
+        save();ideSegar();ideEditorRender();
+      });
+      return false;
+    }
+    case 'ide-km-dalam':{
+      kmTanya('Kelompok di dalam "'+p+'"','Nama kelompok (dibuat dengan satu isian "nilai")','',v=>{
+        const e=kmNamaBaru(v);if(e)return kmGagal(e);
+        const r=kmRows(s);if(kmAda(r,p+'.'+v))return kmGagal('Nama "'+v+'" sudah ada.');
+        kmSet(r,p+'.'+v+'.nilai','0');const g=kmCommit(s,r,false);if(g)return kmGagal(g);
+        ideAktif={t:'k',id:p+'.'+v};simpanUI();save();ideSegar();ideEditorRender();ideTreeRender();ideTopbarSegar();
+      });
+      return false;
+    }
+    case 'ide-km-tempel':{
+      const isiLama=kmKeTabel(kmRows(s),p);
+      dlg(`<h2>Salin / tempel: ${kmEsc(p)}</h2><p class="ide-hint">Isi sekarang ada di kotak: salin untuk diolah di spreadsheet, atau tempel tabelmu lalu tekan Terapkan. Baris pertama = nama isian, kolom pertama = nama anggota. Titik masuk lebih dalam (mis. tas.roti). Nama yang sama ditimpa; yang lain tetap.</p><textarea id="f1" rows="10" spellcheck="false" autocomplete="off" wrap="off" style="width:100%;font-family:monospace;font-size:16px">${kmEsc(isiLama)}</textarea>${btns('Terapkan')}`,()=>{
+        const u=kmUraiTempel($('f1').value,p);if(u.galat)return kmGagal(u.galat);
+        const h=kmTerapkanTempel(kmRows(s),p,u.isi);if(h.galat)return kmGagal(h.galat);
+        const g=kmCommit(s,h.rows,u.isi.map(([n,v])=>n+' = '+v));if(g)return kmGagal(g);
+        save();ideSegar();ideEditorRender();ideTreeRender();toast(`${h.baru} isian baru, ${h.ubah} diubah`);
       });
       return false;
     }

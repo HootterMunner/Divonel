@@ -64,17 +64,19 @@ function ideKodeEditor(host,o){
 
 /* Validasi kode skrip: kembalikan pesan galat atau ''. selfId = id skrip yang diedit (dikeluarkan dari pustaka). */
 function ideKodeGalat(s,code,selfId){
+  let k;
   try{
-    const k=pisah(code),L=pustaka({files:(s.files||[]).filter(x=>x.id!==selfId)});
+    k=pisah(code);const L=pustaka({files:(s.files||[]).filter(x=>x.id!==selfId)});
     parseKode(k.kode,collectKnown(s),titleIds(s),L.fn);
-    new Function('g',k.js);
   }catch(e){return e.message}
+  try{new Function('g',k.js)}catch(e){if(!(e instanceof EvalError))return 'JavaScript: '+e.message}
   return '';
 }
 function ideKodeStatus(id,galat){
   const e=document.getElementById(id);if(!e)return;
   e.className=galat?'ide-err':'ide-ok';
-  e.textContent=galat?('⚠ '+galat):'✓ Kode valid';
+  if(!galat){e.textContent='✓ Kode valid';return}
+  e.innerHTML=`<span>⚠ ${esc(galatSingkat(S(),galat))}</span>`+(/^JavaScript/.test(galat)?'':`\n<button type="button" class="sm" data-a="ide-galat-baris" data-pesan="${esc(galat)}">Tunjukkan barisnya</button>`);
 }
 
 const IDE_KODE_HINT=`Aturan ditulis biasa (tingkat 1–4, lihat Panduan). Baris <code>css</code> memulai gaya CSS, baris <code>js</code> memulai JavaScript.`;
@@ -82,7 +84,7 @@ const IDE_KODE_PH='emas = 5\nif punya kunci {\n  teks "Pintu terbuka."\n}\ncss\n
 
 /* ═══ Sub-tab Kode: BAGIAN CERITA (Dual-Layer) ═══ */
 function ideKodePHTML(s,p){
-  return `<div class="ide-sec"><span>Kode khusus bagian ini</span></div><p class="ide-hint">${IDE_KODE_HINT}</p>`+
+  return `<div class="ide-sec"><span>Kode khusus bagian ini</span></div><p class="ide-hint">${IDE_KODE_HINT}</p>`+fmContohKodeHTML()+
     `<div id="ide-ke"></div><div id="ide-kv" class="ide-ok"></div>`+
     `<div class="ide-sec"><span>Passage kode yang dipanggil</span></div><div id="ide-skr"></div>`+
     `<div class="ide-row"><select id="ide-skr-pil" class="grow" style="margin:0" aria-label="Panggil passage kode"></select></div>`+
@@ -114,7 +116,7 @@ function ideKodePPasang(s,p){
 /* ═══ Sub-tab Kode: SKRIP (passage kode) ═══ */
 function ideKodeFHTML(s,f){
   const md=mode(f);
-  return `<div class="ide-sec"><span>Kode</span></div><p class="ide-hint">${IDE_KODE_HINT}</p>`+
+  return `<div class="ide-sec"><span>Kode</span></div><p class="ide-hint">${IDE_KODE_HINT}</p>`+fmContohKodeHTML()+
     `<div id="ide-ke"></div><div id="ide-kv" class="ide-ok"></div>`+
     `<div class="ide-sec"><span>Dipakai oleh bagian</span></div>`+
     (md==='biasa'?`<div id="ide-pakai"></div><button type="button" class="sm" data-a="ide-pakai-tambah">+ Sambungkan ke bagian…</button><div id="ide-pb" hidden style="margin-top:8px"></div>`

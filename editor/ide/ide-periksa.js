@@ -18,7 +18,7 @@ function idePeriksaRender(){
   h.innerHTML=`<p class="ide-hint">Memeriksa hubungan antar nilai di ceritamu: nilai yang salah ketik, tak pernah dipakai, anggota yang kurang isian, dan aturan yang tidak pernah jalan. Tidak mengubah apa pun.</p>`+
     `<div class="ide-row" style="margin:8px 0"><button type="button" data-a="ide-pr-segar">Periksa ulang</button>${prHasil.length?`<button type="button" data-a="ide-pr-salin-semua">Salin semua</button>`:''}</div>`+
     (grup.length?grup.map(g=>`<div class="pn-h">${prNama[g.t]} (${g.l.length})</div>`+g.l.map(({x,i})=>
-      `<div class="pr-item pr-${x.tingkat}"><span class="pr-ik">${prIkon[x.tingkat]}</span><div class="pr-teks">${esc(x.teks)}</div><div class="pr-aksi">${x.tujuan?`<button type="button" class="sm" data-a="ide-pr-buka" data-id="${i}">Buka</button>`:''}<button type="button" class="sm" data-a="ide-pr-salin" data-id="${i}">Salin</button></div></div>`).join('')).join(''):
+      `<div class="pr-item pr-${x.tingkat}"><span class="pr-ik">${prIkon[x.tingkat]}</span><div class="pr-teks">${esc(x.teks)}${x.cara?`<div class="gl-cara">Cara memperbaiki: ${esc(x.cara)}</div>`:''}</div><div class="pr-aksi">${x.tujuan?`<button type="button" class="sm" data-a="ide-pr-buka" data-id="${i}">Lompat ke sana</button>`:''}<button type="button" class="sm" data-a="ide-pr-salin" data-id="${i}">Salin</button></div></div>`).join('')).join(''):
       `<p class="pr-ok">✅ Tidak ada temuan. Ceritamu terlihat rapi.</p>`);
 }
 /* Penyegaran otomatis saat tab terbuka dan cerita berubah. */
@@ -36,6 +36,9 @@ function prAksi(a,id,el,s){
   if(a==='ide-pr-salin'&&x){prSalin(x.salin);return false}
   if(a==='ide-pr-buka'&&x&&x.tujuan){
     const t=x.tujuan;
+    if(t.jenis==='galat'){galatLompat(t.di);return false}
+    /* di HP panel menutupi editor: tutup dulu supaya tujuannya terlihat */
+    if(idePanel&&window.matchMedia('(max-width:767.98px)').matches){idePanel=false;simpanUI()}
     if(t.jenis==='k')ideBukaBerkas('k',t.id,'isi');else if(t.jenis==='p')ideBukaBerkas('p',t.id,'teks');else ideBukaBerkas('f',t.id,'kode');
     render();return false;
   }

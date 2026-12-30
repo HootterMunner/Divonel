@@ -1,0 +1,34 @@
+[package]
+name = "divonel"
+version = "1.0.0"
+edition = "2021"
+description = "Editor cerita interaktif Divonel"
+license = "MIT"
+
+[[bin]]
+name = "Divonel"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+base64 = "0.22"
+rfd = { version = "0.18", default-features = false, features = ["gtk3"] }
+# TLS bawaan sistem (di Windows: schannel) dengan sertifikat milik sistem, supaya .exe tetap kecil
+ureq = { version = "3.6", default-features = false, features = ["native-tls-no-default"] }
+
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3.6", features = ["windows-native"] }
+
+[target.'cfg(not(windows))'.dependencies]
+keyring = { version = "3.6", features = ["linux-native"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

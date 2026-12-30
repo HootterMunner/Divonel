@@ -14,6 +14,57 @@ const LAYAR_BATAS={kedalaman:8,simpul:400,panjang:400,perHalaman:20,rantaiPakai:
 const _ada=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const _biasa=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 
+/* ── Tema: satu per cerita (cerita.tema), boleh ditimpa per komponen (komponen.tema). Keduanya opsional.
+   Hanya nilai dari daftar putih yang lolos, jadi hasilnya aman ditaruh di style="". ── */
+const LAYAR_TEMA_KUNCI=['latar','kartu','teks','aksen','font','sudut','bayangan'];
+const LAYAR_FONT={sistem:'system-ui,sans-serif',serif:"Georgia,'Times New Roman',serif",mono:'ui-monospace,Menlo,Consolas,monospace'};
+const LAYAR_BAYANG={tanpa:'none',halus:'0 2px 8px rgba(0,0,0,.18)',tebal:'0 6px 20px rgba(0,0,0,.38)'};
+const layarWarna=v=>typeof v==='string'&&/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(v);
+function layarTemaSah(k,v){
+  if(k==='latar'||k==='kartu'||k==='teks'||k==='aksen')return layarWarna(v);
+  if(k==='sudut')return Number.isInteger(v)&&v>=0&&v<=28;
+  if(k==='font')return typeof v==='string'&&_ada(LAYAR_FONT,v);
+  if(k==='bayangan')return typeof v==='string'&&_ada(LAYAR_BAYANG,v);
+  return false;
+}
+const layarSaring=t=>{const r={};if(_biasa(t))for(const k of LAYAR_TEMA_KUNCI)if(_ada(t,k)&&layarTemaSah(k,t[k]))r[k]=t[k];return r};
+const _terang=h=>{let x=h.slice(1);if(x.length===3)x=[...x].map(c=>c+c).join('');const[r,g,b]=[0,2,4].map(i=>parseInt(x.slice(i,i+2),16)/255).map(c=>c<=.03928?c/12.92:((c+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b};
+/** Rasio kontras WCAG dua warna hex (1 sampai 21). */
+const layarKontras=(a,b)=>{const[x,y]=[_terang(a),_terang(b)].sort((p,q)=>q-p);return(x+.05)/(y+.05)};
+const _teksUntuk=latar=>layarKontras(latar,'#171717')>=layarKontras(latar,'#F5F5F5')?'#171717':'#F5F5F5';
+const _campur=(w,n)=>`color-mix(in srgb,${w} ${n}%,transparent)`;
+
+/** Tema cerita → {gaya, kelas} untuk wadah layar (#ly-host atau dialog). Kosong bila tak ada tema yang sah.
+    Warna yang tidak diisi diturunkan supaya teks tetap terbaca (juga saat perangkat memakai mode gelap). */
+function layarGayaTema(tema){
+  const t=layarSaring(tema);
+  if(!Object.keys(t).length)return{gaya:'',kelas:''};
+  const g=[],kl=['ly-tema'];
+  let latar=t.latar||t.kartu,kartu=t.kartu||t.latar;
+  if(!latar&&t.teks){const gelap=_terang(t.teks)<.4;latar=gelap?'#FAFAFA':'#171717';kartu=gelap?'#FFFFFF':'#262626'}
+  if(latar){const teks=t.teks||_teksUntuk(kartu),diLatar=t.teks||_teksUntuk(latar);
+    g.push(`--bg:${latar}`,`--card:${kartu}`,`--t:${teks}`,`--t-latar:${diLatar}`,`--t2:${_campur(teks,72)}`,`--line:${_campur(teks,18)}`)}
+  if(t.aksen)g.push(`--p:${t.aksen}`,`--p200:${_campur(t.aksen,45)}`,`--p50:${_campur(t.aksen,12)}`);
+  if(t.font)g.push(`font-family:${LAYAR_FONT[t.font]}`);
+  if(t.sudut!==undefined){g.push(`--ly-sudut:${t.sudut}px`);kl.push('ly-sudut')}
+  if(t.bayangan){g.push(`--ly-bayang:${LAYAR_BAYANG[t.bayangan]}`);kl.push('ly-bayang')}
+  return{gaya:g.join(';'),kelas:kl.join(' ')};
+}
+
+/** Timpaan tema pada satu komponen → isi style="". */
+function layarGayaSimpul(tema,tipe){
+  const t=layarSaring(tema),g=[],wadah=LAYAR_WADAH.includes(tipe);
+  if(t.latar&&tipe!=='bar'){g.push(`background:${t.latar}`);if(wadah)g.push(`--card:${t.latar}`)}
+  if(t.teks)g.push(`color:${t.teks}`,`--t:${t.teks}`,`--t2:${_campur(t.teks,72)}`);
+  if(t.aksen){g.push(`--p:${t.aksen}`,`--p200:${_campur(t.aksen,45)}`);if(tipe==='bar')g.push(`color:${t.aksen}`)}
+  if(t.font)g.push(`font-family:${LAYAR_FONT[t.font]}`);
+  if(t.sudut!==undefined)g.push(`border-radius:${t.sudut}px`);
+  if(t.bayangan)g.push(`box-shadow:${LAYAR_BAYANG[t.bayangan]}`);
+  if(wadah&&tipe!=='kartu'&&(t.latar||(t.bayangan&&t.bayangan!=='tanpa'))){g.push('padding:10px');if(t.sudut===undefined)g.push('border-radius:10px')}
+  if(tipe==='teks'&&t.latar)g.push('padding:6px 10px');
+  return g.join(';');
+}
+
 /** Memeriksa seluruh kumpulan layar. Mengembalikan daftar pesan galat (kosong = sah). */
 function layarPeriksa(semua){
   const g=[];
@@ -48,9 +99,13 @@ function layarPeriksa(semua){
         }
       }
       if(c.tipe==='daftar'){
-        if(typeof c.dari!=='string'||!c.dari)g.push(`layar "${id}" ${jejak}: daftar butuh "dari" ("slot" atau alamat berbintang seperti daftar.*)`);
-        else if(c.dari!=='slot'&&c.dari!=='riwayat'&&!/^[\p{L}_][\p{L}\p{N}_.*\[\]]*$/u.test(c.dari))g.push(`layar "${id}" ${jejak}: "dari" tidak sah ("${c.dari}")`);
+        if(typeof c.dari!=='string'||!c.dari)g.push(`layar "${id}" ${jejak}: daftar butuh "dari" ("slot", alamat berbintang seperti daftar.*, atau {param.x})`);
+        else if(c.dari!=='slot'&&c.dari!=='riwayat'&&!/^[\p{L}_][\p{L}\p{N}_.*\[\]]*$/u.test(c.dari.replace(/\{param\.[\p{L}\p{N}_]+\}/gu,'x')))g.push(`layar "${id}" ${jejak}: "dari" tidak sah ("${c.dari}")`);
         if(c.perHalaman!==undefined&&!(Number.isInteger(c.perHalaman)&&c.perHalaman>=1&&c.perHalaman<=LAYAR_BATAS.perHalaman))g.push(`layar "${id}" ${jejak}: perHalaman harus bilangan bulat 1 sampai ${LAYAR_BATAS.perHalaman}`);
+      }
+      if(c.tema!==undefined){
+        if(!_biasa(c.tema))g.push(`layar "${id}" ${jejak}: "tema" harus berupa objek`);
+        else for(const k of Object.keys(c.tema))if(!LAYAR_TEMA_KUNCI.includes(k)||!layarTemaSah(k,c.tema[k]))g.push(`layar "${id}" ${jejak}: tema "${k}" tidak sah (warna #rrggbb; font ${Object.keys(LAYAR_FONT).join('/')}; sudut 0 sampai 28; bayangan ${Object.keys(LAYAR_BAYANG).join('/')})`);
       }
       if(c.tipe==='bar'&&c.nilai===undefined)g.push(`layar "${id}" ${jejak}: bar butuh "nilai"`);
       if(c.tipe==='gambar'&&c.aset===undefined)g.push(`layar "${id}" ${jejak}: gambar butuh "aset"`);
@@ -103,7 +158,9 @@ function layarAksi(a,k,ini){
   const r={jenis:nama};
   for(const x of Object.keys(a)){
     if(x==='aksi'||x==='__proto__')continue;
-    const v=a[x];r[x]=typeof v==='string'?layarNilai(v,k,ini):v;
+    const v=a[x];
+    /* isi `param` (untuk bukaLayar) ikut diikat, mis. { anggota: "{@.kunci}" } → layar rincian tahu anggota mana yang diketuk */
+    r[x]=typeof v==='string'?layarNilai(v,k,ini):x==='param'&&_biasa(v)?Object.fromEntries(Object.keys(v).filter(y=>y!=='__proto__').map(y=>[y,typeof v[y]==='string'?layarNilai(v[y],k,ini):v[y]])):v;
   }
   return r;
 }

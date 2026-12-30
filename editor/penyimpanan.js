@@ -28,7 +28,7 @@ function sinkron(){tmr=0;if(!idb)return;
   for(const s of db.stories){ada.add(s.id);const j=JSON.stringify(s);if(cache.get(s.id)!==j)ubah.push([s,j])}
   const hapus=[...cache.keys()].filter(i=>!ada.has(i));
   if(!ubah.length&&!hapus.length)return;
-  tulisBanyak(ubah.map(x=>x[0]),hapus).then(()=>{ubah.forEach(([s,j])=>cache.set(s.id,j));hapus.forEach(i=>{cache.delete(i);asetHapusCerita(i).catch(e=>console.warn('[aset] blob cerita tidak terhapus:',i,e))})}).catch(e=>toast('Gagal menyimpan ke IndexedDB: '+((e&&e.message)||e)))}
+  tulisBanyak(ubah.map(x=>x[0]),hapus).then(()=>{ubah.forEach(([s,j])=>cache.set(s.id,j));if(typeof dkSesudahSimpan==='function')dkSesudahSimpan(ubah.map(([s])=>s.id));hapus.forEach(i=>{cache.delete(i);asetHapusCerita(i).catch(e=>console.warn('[aset] blob cerita tidak terhapus:',i,e))})}).catch(e=>toast('Gagal menyimpan ke IndexedDB: '+((e&&e.message)||e)))}
 addEventListener('pagehide',sinkron);document.addEventListener('visibilitychange',()=>{if(document.hidden)sinkron()});
 /* Migrasi: K (localStorage) → IndexedDB. K dihapus hanya setelah semua cerita terbaca ulang dari IndexedDB. */
 async function inisialisasi(){

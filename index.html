@@ -37,7 +37,8 @@
   },true);
   window.addEventListener('unhandledrejection',function(e){catat('Janji ditolak: '+(e.reason&&e.reason.message||e.reason))});
   window.addEventListener('load',function(){
-    var h2=['$','D','S','P','save','render','migrasi','inisialisasi'].filter(function(n){try{return new Function('return typeof '+n)()==='undefined'}catch(_){return true}});
+    var cek={'$':function(){return typeof $},D:function(){return typeof D},S:function(){return typeof S},P:function(){return typeof P},save:function(){return typeof save},render:function(){return typeof render},migrasi:function(){return typeof migrasi},inisialisasi:function(){return typeof inisialisasi}};
+    var h2=Object.keys(cek).filter(function(n){try{return cek[n]()==='undefined'}catch(_){return true}});
     if(h2.length)catat('Tidak ditemukan setelah semua skrip dimuat: '+h2.join(', ')+' (ada berkas gagal dimuat atau berhenti di tengah; lihat galat pertama)');
   });
 })();
@@ -91,12 +92,18 @@
 <script src="editor/demo.js"></script>
 <script src="editor/demo-kumpulan.js"></script>
 <script src="editor/demo-dunia.js"></script>
+<script src="editor/demo-tulis.js"></script>
 <script src="editor/penyimpanan.js"></script>
 <script src="editor/supabase.js"></script>
 <script src="editor/aset.js"></script>
 <script src="editor/aset-ui.js"></script>
 <script src="editor/ekspor.js"></script>
+<script src="editor/ekspor-pilih.js"></script>
 <script src="editor/ekspor-paket.js"></script>
+<script src="editor/proyek.js"></script>
+<script src="editor/desktop/folder.js"></script>   <!-- aplikasi Windows saja; di web tidak berbuat apa-apa -->
+<script src="editor/desktop/github.js"></script>
+<script src="editor/desktop/tampil.js"></script>
 <script src="editor/tampilan/menu.js"></script>        <!-- sebelum ide/ide-topbar.js -->
 <script src="editor/tampilan/tampilan.js"></script>
 <!-- Tampilan Pustaka & Editor (dulu satu berkas tampilan-editor.js), tiap fitur mandiri -->
@@ -108,17 +115,22 @@
 <script src="editor/ide/ide-teks.js"></script>
 <script src="editor/ide/ide-kode.js"></script>
 <script src="editor/ide/ide-properti.js"></script>
+<script src="editor/ide/ide-adegan.js"></script>
 <script src="editor/ide/ide-aset.js"></script>
 <script src="editor/ide/ide-kumpulan.js"></script>
 <script src="editor/ide/ide-kumpulan-pakai.js"></script>
 <script src="editor/ide/ide-pembangun.js"></script>
+<script src="editor/ide/ide-formulir.js"></script>
 <script src="editor/ide/ide-layar.js"></script>
+<script src="editor/ide/ide-layar-visual.js"></script>
 <script src="editor/ide/ide-simulasi-data.js"></script>
 <script src="editor/ide/ide-simulasi.js"></script>
 <script src="editor/hubungan-jelajah.js"></script>
 <script src="editor/hubungan.js"></script>
 <script src="editor/ide/ide-hubungan.js"></script>
 <script src="editor/pemeriksa.js"></script>
+<script src="editor/alur.js"></script>
+<script src="editor/galat.js"></script>
 <script src="editor/tukar-teks.js"></script>
 <script src="editor/ide/ide-periksa.js"></script>
 <script src="editor/ide/ide-tukar.js"></script>

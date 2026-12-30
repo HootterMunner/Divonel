@@ -13,7 +13,7 @@ const simAngka=v=>typeof v==='number'?(Math.round(v*100)/100).toString().replace
 
 function simHasilHTML(r){
   if(!r)return '';
-  if(r.galat)return `<div class="pn-h">Hasil</div><p class="sim-galat">${simEsc(r.galat)}</p>`;
+  if(r.galat)return `<div class="pn-h">Hasil</div>`+(r.daftar&&r.daftar.length?galatKartu(r.daftar,'Cerita belum bisa dijalankan'):`<p class="sim-galat">${simEsc(r.galat)}</p>`);
   let h=`<div class="pn-h">Hasil: ${r.jumlah} kejadian · ${r.ms} md</div>`;
   if(r.sebagian)h+=`<p class="ide-hint">Dibatasi supaya tetap cepat (maksimal ${SIM_MAKS_KALI} kejadian atau ${SIM_MAKS_MS/1000} detik).</p>`;
   r.ringkas.forEach(x=>{

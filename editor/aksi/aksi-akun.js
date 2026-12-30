@@ -14,8 +14,8 @@ function aksiAkun(a,id,el,s){
   go=false;break;
 }
     case 'cloud':cloudDlg();go=false;break;
-    case 'auth-github':sbLoginOAuth('github').catch(e=>toast(e.message));go=false;break;
-    case 'auth-google':sbLoginOAuth('google').catch(e=>toast(e.message));go=false;break;
+    case 'auth-github':sbLoginOAuth('github').catch(e=>toast(galatAwan(e)));go=false;break;
+    case 'auth-google':sbLoginOAuth('google').catch(e=>toast(galatAwan(e)));go=false;break;
     case 'auth-in-view':emailLoginDlg();go=false;break;
     case 'auth-out':{
       if(sbUser && sbUser.is_anonymous) {
@@ -23,7 +23,7 @@ function aksiAkun(a,id,el,s){
         go=false; break;
       }
       ask('Yakin logout? Pastikan Anda ingat email/password atau akun GitHub/Google Anda untuk login kembali.', () => {
-        sbSignOut().then(()=>{toast('Logout berhasil.');loginDlg();render();}).catch(e=>toast(e.message));
+        sbSignOut().then(()=>{toast('Logout berhasil.');loginDlg();render();}).catch(e=>toast(galatAwan(e)));
       });
       go=false;break;
     }
@@ -34,7 +34,7 @@ function aksiAkun(a,id,el,s){
       sbSignInEmail(em,pw).then(async ()=>{
         await _syncLokalKeCloud();
         toast('Berhasil masuk.');loginDlg();render();
-      }).catch(e=>{warn(e.message);el.disabled=false});
+      }).catch(e=>{warn(galatAwan(e));el.disabled=false});
       go=false;break;
     }
     case 'auth-upgrade':{
@@ -44,13 +44,13 @@ function aksiAkun(a,id,el,s){
       sbUpgradeEmail(em,pw).then(async ()=>{
         await _syncLokalKeCloud();
         toast('Terkoneksi. Cek email verifikasi jika diminta.');loginDlg();render();
-      }).catch(e=>{warn(e.message);el.disabled=false});
+      }).catch(e=>{warn(galatAwan(e));el.disabled=false});
       go=false;break;
     }
     case 'cloud-save':{
       if(!s){warn('Buka cerita dulu.');go=false;break}
       el.style.opacity=.5;
-      sbSaveStory(s).then(()=>{toast('Tersimpan di cloud.');el.style.opacity=1}).catch(e=>{toast('Gagal simpan: '+e.message);el.style.opacity=1});
+      sbSaveStory(s).then(()=>{toast('Tersimpan di cloud.');el.style.opacity=1}).catch(e=>{toast(galatAwan('Gagal simpan: '+e.message.replace(/^Gagal [a-z]+: /,'')));el.style.opacity=1});
       go=false;break;
     }
     case 'cloud-list':cloudListDlg();go=false;break;
@@ -63,7 +63,7 @@ function aksiAkun(a,id,el,s){
         if(idx>=0)db.stories[idx]=data;else db.stories.push(data);
         db.active=data.id;
         save();D.close();toast('Cerita dimuat dari cloud.');render();
-      }).catch(e=>{toast('Gagal muat: '+e.message);el.style.opacity=1});
+      }).catch(e=>{toast(galatAwan('Gagal muat: '+e.message));el.style.opacity=1});
       go=false;break;
     }
     case 'cloud-del-item':{
@@ -74,7 +74,7 @@ function aksiAkun(a,id,el,s){
     sbDeleteStory(idc).then(()=>{
       toast('Cerita dihapus dari cloud.');
       cloudListDlg(); // refresh daftar
-    }).catch(e=>toast('Gagal hapus: '+e.message));
+    }).catch(e=>toast(galatAwan('Gagal hapus: '+e.message.replace(/^Gagal [a-z]+: /,''))));
   });
   go=false;break;
 }

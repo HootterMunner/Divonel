@@ -7,7 +7,7 @@ const br=await pw.chromium.launch();
 const ed=await br.newPage();const gE=[];ed.on('pageerror',e=>gE.push(e.message));
 await ed.route(/googleapis|jsdelivr|gstatic/,r=>r.abort());
 await ed.goto(BASE+'index.html');await ed.waitForTimeout(800);
-const html=await ed.evaluate(async()=>{const s=JSON.parse(DEMO_DUNIA);s.id='dunia';return await bangunGame(s)});
+const html=await ed.evaluate(async()=>{const s=JSON.parse(DEMO_DUNIA);s.id='dunia';s.menuUtama=false;return await bangunGame(s)});
 ok('Ekspor: HTML mandiri terbangun ('+Math.round(html.length/1024)+' KB)',typeof html==='string'&&html.length>20000);
 const g=await br.newPage({viewport:{width:390,height:780}});const gG=[];g.on('pageerror',e=>gG.push(e.message));
 await g.setContent(html);await g.waitForTimeout(800);
@@ -28,7 +28,7 @@ if(await bicara.count()){await bicara.click();await g.waitForTimeout(400);t=awai
  await g.screenshot({path:'/tmp/ekspor-bicara.png'});
 }else ok('Game ekspor: ada tokoh di balai',false);
 /* "Lainnya": cerita kecil dengan 6 tempat, maks 2 */
-const mini=await ed.evaluate(async()=>{const s={version:'1.2',id:'mini',title:'Mini',awal:['a.nama = "Satu"','b.nama = "Dua"','c.nama = "Tiga"','d.nama = "Empat"','e.nama = "Lima"','f.nama = "Enam"'].join('\n'),chapters:[{id:'c1',title:'B'}],folders:[],files:[{id:'f1',name:'menu',folder:null,mode:'tiap',lib:false,code:'tawarkan * maks 2 "Pilih {@.nama}"'}],passages:[{id:'p1',title:'Awal',chapter:'c1',x:0,y:0,start:true,content:'Mulai',choices:[]}]};return await bangunGame(s)});
+const mini=await ed.evaluate(async()=>{const s={version:'1.2',id:'mini',menuUtama:false,title:'Mini',awal:['a.nama = "Satu"','b.nama = "Dua"','c.nama = "Tiga"','d.nama = "Empat"','e.nama = "Lima"','f.nama = "Enam"'].join('\n'),chapters:[{id:'c1',title:'B'}],folders:[],files:[{id:'f1',name:'menu',folder:null,mode:'tiap',lib:false,code:'tawarkan * maks 2 "Pilih {@.nama}"'}],passages:[{id:'p1',title:'Awal',chapter:'c1',x:0,y:0,start:true,content:'Mulai',choices:[]}]};return await bangunGame(s)});
 const m=await br.newPage({viewport:{width:390,height:780}});const gM=[];m.on('pageerror',e=>gM.push(e.message));
 await m.setContent(mini);await m.waitForTimeout(600);
 const nb=await m.$$eval('button.ch',b=>b.length),det=await m.$$eval('details.lainnya',d=>d.length);

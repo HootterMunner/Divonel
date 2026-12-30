@@ -53,7 +53,7 @@ HP (<768px): topbar ☰ | judul | ⋮ (menu Opsi); sidebar = drawer (+ #ide-scri
 index.html                 pemuat: semua <link>/<script> (urutan di bagian 3)
 player/   mesin.js (wadah MesinD) + mesin-dasar/-status/-ekspresi/-efek/-periksa/-tampilan/-modul/-inti/-teks.js + dsl-ekspresi.js + player-simpan.js + player-riwayat.js + mesin-akhir.js (membentuk objek `Mesin`; dipecah dari satu berkas 1.407 baris pada 2026-12-18), dsl.js (penerjemah), player.js (pemain, simpan/muat, css/js bagian), player.css, player.html (host iframe)
 lab/      rpg-dasar.js (modul contoh Mesin.rpgDasar)
-berkas/   uji-ide.mjs (uji Playwright: editor), uji-mesin.mjs (uji Node: mesin + DSL), LICENSE, README.md
+berkas/   uji-semua.mjs (jalankan semua/sebagian tes), uji-mesin & uji-gempur (Node), uji-ide/-ekspor/-media/-tata/-layar/-paket/-adegan (Playwright), LICENSE, README.md
 struktur-projek/PETA.md    dokumen ini
 editor/
   css/        editor.css (dasar), editor-peta*.css, editor-akhir.css, filter.css, ide.css (layout IDE; dimuat TERAKHIR)
@@ -100,6 +100,10 @@ Sumber kebenaran: `index.html`. `menu.js` harus sebelum `ide-topbar.js`; `mulai.
 | Tampilan Play/pemain | `player/player.js`, `player.css` |
 | Layout/CSS IDE & HP | `css/ide.css` |
 | Ekspor | `ekspor.js` |
+| Alur menulis: tanda di Peta, `[[…]]` | `alur.js` (analisis), `ide/ide-teks.js` (saat mengetik), `tampilan/cari-cloud.js` (daftar) |
+| Formulir syarat/efek, contoh sisip | `ide/ide-formulir.js` |
+| Penyunting layar visual, tema cerita | `ide/ide-layar-visual.js` (JSON: `ide/ide-layar.js`; tema: `player/layar-data.js`) |
+| Pesan galat (di mana, apa, cara, lompat) | `galat.js`; kartu di panel Play: `ide/ide-panel.js`; laporan saat bermain: `player/player.html` |
 
 ## 5. Aturan
 
@@ -116,7 +120,7 @@ Sumber kebenaran: `index.html`. `menu.js` harus sebelum `ide-topbar.js`; `mulai.
 
 ## 6. Peta
 
-- `vMap`/`drawMap` di `peta.js`: header `.peta-top` (crumb + `#mtb` + tombol +Bagian/+Sub-bab/Cari/Pilih); node bagian memakai `ideWarna(p)`; node skrip (`peta-sambung.js`: `kodeDiLevel` melewati skrip `f.milik`) berkotak putus-putus.
+- `vMap`/`drawMap` di `peta.js`: header `.peta-top` (crumb + `#mtb` + tombol +Bagian/+Sub-bab/Cari/Pilih/⚠ Alur; di HP `#mtb` jadi bilah bawah); tanda masalah dari `alur.js`; node bagian memakai `ideWarna(p)`; node skrip (`peta-sambung.js`: `kodeDiLevel` melewati skrip `f.milik`) berkotak putus-putus.
 - Klik 2x node = `ideBukaBerkas` (Editor); layar sentuh membuka lembar bawah. Ketuk 2x + tahan & geser = tarik garis menyambung (`drag.link`); dilepas di folder → ke bagian pertamanya.
 - `drawMap` memutasi `x/y` (auto-layout `findFreeSpot`); `edgesHTML` bergantung `sel`.
 - Riwayat passage: localStorage `cerita.recent.<idCerita>` (maks 12; `recentPush` oleh `teleportKe`, dialog cari).
@@ -234,6 +238,43 @@ Rujukan: `struktur-projek/DESAIN-KUMPULAN-HUBUNGAN.md`. Semua hubungan DIHITUNG 
 - **`editor/ekspor-paket.js`:** ZIP (index.html, manifest, ikon 192/512, README). Pengaturan: `cerita.paket = {layarPenuh, orientasi, warna}`.
 - **Uji:** `uji-layar.mjs`, `uji-paket.mjs` (server 8765 di folder proyek).
 
+### 7.13 Menu utama, fokus latar, ekspor sebagian, suara, properti adegan (2026-12-23)
+
+- **Menu utama** bawaan aktif di game ekspor (`menuUtama:false` mematikan; pratinjau editor hanya bila `true`). ☰ semi-transparan di kanan atas semua mode (`ikonMenu` untuk layar yang bilahnya terlihat).
+- **Latar:** per aset `fokus {x,y}` (persen) dan `bingkai` (gambar utuh, hitam); `gayaLatar` di player-tampilan. Diatur di Mode Aset (ketuk pratinjau).
+- **Paket:** ikon `maskable` 192/512; aset sebagai berkas `aset/…`, gambar bagian tujuan dimuat lebih dulu (`muatBerikut`). Game .html satu berkas tetap membawa semuanya.
+- **Anggaran aset** per bagian: `cerita.anggaranAdegan` (KB, bawaan 2048), temuan `anggaran-aset` di pemeriksa.
+- **Ekspor sebagian** (`editor/ekspor-pilih.js`): pilih bab dan skrip global; pilihan ke bab yang dibuang, skrip milik bagiannya, dan asetnya tidak ikut. Nilai awal dan layar ikut secara bawaan dan bisa dicabut; baris yang menyebut judul/id bagian, judul bab, atau aset yang tidak ikut diperingatkan (dialog Ekspor dan Periksa, `ekRujukan`). Anggaran total `cerita.anggaranTotal` (MB, bawaan 40): peringatan di dialog dan Periksa. Keterangan prompt/gaya/tag aset tidak pernah ikut ekspor.
+- **Suara:** musik `passage.suara`, efek `passage.bunyi`, ucapan `passage.ucapan`; volume terpisah.
+- **Properti adegan** (`editor/ide/ide-adegan.js`): membaca/menulis baris `panggung.*`; baris bersyarat tidak disentuh.
+- **Uji:** tambah `uji-adegan.mjs`.
+
+### 7.14 Kumpulan bertingkat dan tempel massal (2026-12-23)
+
+- Editor bisa membuat kelompok di dalam kelompok (batas mesin 8 ruas): `ide-km-dalam`, `ide-km-isian-sini`.
+- `ide-km-tempel`: `kmKeTabel` / `kmUraiTempel` / `kmTerapkanTempel` di ide-kumpulan-data.js. Kolom bertitik = tingkat lebih dalam; sel kosong dilewati; nama sama ditimpa; galat = tidak ada yang berubah.
+
+### 7.15 Tingkat kesulitan di ekspor sebagian (2026-12-25)
+
+- Tingkat = kelompok di dalam Kumpulan `tingkat` (`ekTingkat`); kerangka `KM_TEMPLAT` id `tingkat`. `potongCerita(..., opsi.tingkat)` membuang barisnya dan pilihan yang memilihnya (`ekPilihanTingkat`, pemilih = nilai yang dipakai `tingkat[...]`). `ekRujukan` memperingatkan sisa rujukan di Nilai awal, layar, teks, kode, dan skrip; pemeriksa menambah `ekspor-galat`.
+- Teks `{...}` hanya membaca alamat tetap (tidak `tingkat[x]`); salin dulu ke satu nilai.
+
+### 7.16 Alur menulis (Tahap C, 2026-12-26)
+
+- `editor/alur.js` (hanya editor): `alurCerita(s)` → `{putus (Map id→pesan), buntu, lepas, ragu}`, dihitung dari `bangun()` dan disimpan sampai isi yang memengaruhi alur berubah. Jalan masuk selain pilihan: aturan `saat`, id bagian di layar, teks di `g.pergi`. Tag `#akhir` = bukan buntu.
+- `[[Nama]]`/`[[teks->Nama]]`: `ideTautCek` (saat "]" diketik), tempel, dan tombol "Jadikan pilihan"; data lewat `alurTautkan` (choices biasa, `ideBagianBaru(..., {tanpaSambung:true})`).
+- Peta: lencana per bagian dan folder, "+ Tersambung", "✓ Memang akhir", "▶ Uji dari sini"; dialog Cari (`dialogCari(s,{jenis})`) bisa disaring per bab dan jenis masalah.
+- "Uji dari sini": `ideUji` di `ide-panel.js`; salinan ke iframe berisi `mulaiUji` (dibaca `bangun`) dan id `<id>~uji`. Tombol ▶ Play biasa selalu dari awal.
+- Uji: `berkas/uji-alur.mjs`.
+
+### 7.17 Formulir dan pesan galat (Tahap D, 2026-12-27)
+
+- `ide/ide-formulir.js`: tombol "🧩 Formulir" pada Syarat, Efek, dan "Saat bagian ini dibuka". Teks dipecah per baris (sadar kutip); hanya baris yang diubah yang ditulis ulang, sisanya persis aslinya. Baris yang tidak dikenali tampil utuh. Sebelum disimpan, hasilnya diurai lagi dengan parser mesin. Contoh sekali ketuk di dialog dan "Sisip contoh" di tab Kode.
+- `galat.js`: satu sumber pesan galat bahasa sehari-hari: `galatSemua(s)` → `[{di, tempat, apa, cara}]`, `galatSingkat`, `galatKartu` (tombol "Lompat ke sana" = aksi `ide-lompat`), `galatDariPemain`, `galatAwan` (login cloud). `bangun()` kini juga mengembalikan `galat:[{di,pesan}]`.
+- Saat bermain di pratinjau, `player/player.html` mengirim `{tipe:'divonel-galat'}` ke editor (tidak ikut di hasil ekspor).
+- Jenis galat baru: tambahkan aturan di `GALAT_CARA`.
+- Uji: `berkas/uji-formulir.mjs`.
+
 ### 7.9 Kenetralan, tukar teks di menu, dan panduan pemula (2026-12-17, umpan balik pemilik)
 
 Umpan balik pemilik: (1) ada hal yang terasa seperti sisa uji coba; (2) salin/tempel terasa tidak netral dan menjadi fitur dasar; (3) masih bingung cara membuat game dengan engine ini.
@@ -270,6 +311,25 @@ Rujukan desain dari pemilik: `struktur-projek/DESAIN-KUMPULAN-HUBUNGAN.md` (7 fa
 - Enter di kolom isian dialog = Simpan (`dialog-luar.js`). Efek "Saat bagian ini dibuka" (`p.masuk`) diedit di bawah pilihan (tab Teks).
 - Tombol `?` di topbar membuka `bantuanDlg()` (`editor/tampilan/bantuan.js`); contoh di sana harus selalu sesuai `dsl.js`.
 
+### 7.18 Penyunting layar visual dan tema (Tahap E, 2026-12-28)
+
+- `ide/ide-layar-visual.js`: dialog berisi pohon komponen, isian per jenis, tema, dan pratinjau tiga ukuran. Dibuka dari "+ Baru › Layar"; tombol JSON membuka penyunting teks lama. Semua perubahan lewat `lvUbah` (dicatat untuk urungkan, ditolak bila `layarPeriksa` menemukan galat baru, lalu `save()`).
+- Pratinjau = `layarHTML` yang sama dengan game, di dalam iframe (aturan ukuran layar berlaku sungguhan) dengan CSP tanpa skrip. `k.tandai(komponen)` memberi tanda pada tiap elemen untuk memilih lewat ketukan.
+- Tema: `cerita.tema = {latar, kartu, teks, aksen, font, sudut, bayangan}` dan `komponen.tema` (tanpa `kartu`); semuanya opsional. `layarGayaTema` / `layarGayaSimpul` hanya meloloskan nilai daftar putih. `layarHTML` mengembalikan `gaya` dan `kelas` untuk wadah (`#ly-host` atau dialog); `dlg()` membersihkannya lagi.
+- Menambah properti komponen baru: skema (`layar-data.js`), gambar (`layar-tampilan.js`), isian (`lvAtur`).
+
+### 7.19 Pemberitahuan dan layar status (Tahap F, 2026-12-29)
+
+- Efek `{kabar, judul?}` (bahasa: `kabari "judul", "pesan"`): validasi di `mesin-periksa.js`, jalan di `mesin-efek.js` (`{nama}` diisi saat itu), antre di `mesin-inti.js` (`inti.ambilKabar()`; ikut batal bila aksi gagal, dikosongkan saat mulai/muat/mundur).
+- Tampil: `kabarTampil` (`player-aksi.js`) menggambar layar `kabar` (`layar-awal.js`) dengan `diam:true` ke `#kabar-host` (`kabarTaruh` di `player-ui.js`).
+- Layar status: `lvBuatStatus` (`ide-layar-visual.js`) menulis dua layar biasa (`status`, `rincian-status`) ke `cerita.layar`. Rincian = `daftar` dengan `dari:'{param.anggota}'`; kartu mengirim `param:{anggota:'{@.kunci}'}`.
+
+### 7.20 Uji tulis (Tahap G, 2026-12-30)
+- Contoh "Akademi Angin": `editor/demo-tulis.js` (`DEMO_TULIS` = cerita, `DEMO_TULIS_ASET` = gambar data URL, ditanam ke penyimpanan aset oleh `demoTanamAset`).
+- Pemakaian aset di editor memakai `rujukanAset` (`editor/aset.js`), bukan hitungan sendiri.
+- `hubungan.js` membaca layar buatan pengguna (`{alamat}` dan `dari`), jadi Pemeriksa dan lembar Hubungan ikut menghitungnya.
+- Game hasil ekspor tidak memuat apa pun dari internet. Tes: `berkas/uji-tulis.mjs`.
+
 ## 8. Ekspor HTML
 
 `bangunGame(x)`:
@@ -298,7 +358,7 @@ JSON (`siapkan(id,'json')`): `{version:'1.2', story:x}` — tanpa data URI. Form
 
 ## 10. Uji dan deploy
 
-- Uji: `python3 -m http.server 8765` di folder proyek, lalu `node berkas/uji-mesin.mjs` (mesin + DSL, tanpa browser) dan `node berkas/uji-ide.mjs` (Playwright; mencakup ketik, format, pilihan, tag/warna, kode, bagian baru, menu, Play, Peta, HP tanpa scroll).
+- Uji: `node berkas/uji-semua.mjs` (semua; ±3 menit) atau `node berkas/uji-semua.mjs mesin tata` (sebagian) atau `--cepat` (tanpa browser). Server 8765 dinyalakan sendiri.
 - Checklist deploy: (1) semua `<link>`/`<script>` di index.html tertutup dan Console bersih; (2) `editor/aset/logo-divonel.png` ikut ter-deploy; (3) tes ekspor: Pustaka → Ekspor → Game (.html) lalu buka berkasnya (harus jalan tanpa editor); (4) tak ada galat "Identifier has already been declared".
 - Lewat `file://` fetch diblokir: pilih manual SEMUA berkas di folder player (`player.css`, `mesin*.js`, `dsl.js`, `player.js`; bukan `player.html`) di pemilih, atau jalankan server statis. Cadangan (.json) tidak butuh ini.
 
@@ -310,23 +370,20 @@ JSON (`siapkan(id,'json')`): `{version:'1.2', story:x}` — tanpa data URI. Form
 
 **Prinsip arsitektur:** (P1) pisahkan data → logika → presentasi (data tanpa kode; logika tanpa DOM; renderer hanya menerima state+event; sekarang `player.js` masih mencampur `stageCss`, `vPlay0`, `latarGambar`, `aksiPlay`). (P2) renderer = plugin (`teks`, `vn`, `rpg`, `3d`) per cerita/passage; `vPlay0` jadi `renderer/teks.js`. (P3) modul kode first-class dan berhirarki (`global/`, `lokal/`, `bersama/`, `modul.json` + `kode.js`, import dengan deteksi hilang/siklik) menggantikan `mode:'tiap'/'biasa'/'bersama'`. (P4) state bersarang (maks kedalaman ±6) + event bus + tick global + seed RNG; `mesin.js` diperluas, bukan diganti, wajib disertai tes. (P5) cerita sebagai graf: `passage.keluar` (`ke`, `syarat`, `efek`, `label`, `bobot`), `masuk` dihitung otomatis untuk deteksi dead-end/unreachable.
 
-**Roadmap:**
+**Roadmap (diperbarui 2026-12-25).** Rencana aktif menuju v1.0 = Tahap A sampai H di `KEMAJUAN.md`. Tabel lama di bawah hanya status tahap arsitektur:
 
-| # | Tahap | Isi | Butuh | Status |
-|---|---|---|---|---|
-| 0 | Tes dan perapian | tes mesin/DSL, Enter di dialog, menu Format hanya di Teks, Bantuan (?); kunci tab Kode dibatalkan 2026-12-13 (tab Kode terbuka) | - | SELESAI |
-| 1 | Fondasi mesin | status bersarang, event bus, tick, acak berbenih, sistem skor, hitungan di DSL (lihat bagian 7.3) | 0 | SELESAI |
-| 1b | Kumpulan, jejak alasan, cetakan | alamat ber-`*`, agregat dan pilihan berskor atas kumpulan, `untuk setiap`, `salin`, jejak keputusan (lihat bagian 7.4) | 1 | SELESAI (2026-12-13) |
-| 2 | Perapian arsitektur | pecah `player.js` (data/logika/tampilan), lapisan penyimpanan yang bisa diganti | 0 | SELESAI (2026-12-21, lihat 7.10) |
-| 3 | Skema v3 | cerita berbasis graf (`keluar`: tujuan, syarat, efek, bobot) + migrasi | 1 | belum |
-| 4 | Renderer | kontrak renderer, `teks.js`, `vn.js`, audio, efek ketik, renderer per bagian | 2 | belum |
-| 5 | Editor kode lanjutan | cari-ganti, autocomplete DSL, panel validasi, pohon modul | 1 | belum |
-| 6 | Peta graf | analisis jalan buntu/tak terjangkau, penyuntingan graf | 3 | belum |
-| 7 | Aset lanjutan | sprite, portrait, audio dan video di ekspor | 4 | belum |
-| 8 | Simpan ke GitHub | `ekspor-git.js`, `github.js`, cabang + PR | 2 | belum |
-| 9 | Renderer lanjutan | RPG, 3D, transisi | 4 | belum |
-
-Tahap 1 wajib selesai sebelum 3 dan 5; tahap 2 wajib selesai sebelum 4 dan 8. Selama tahap UI, skema v2 (`choices`, `files` datar) tidak diubah.
+| # | Tahap | Status |
+|---|---|---|
+| 0 | Tes dan perapian | SELESAI |
+| 1, 1b | Fondasi mesin; Kumpulan, jejak alasan, cetakan | SELESAI (7.3, 7.4) |
+| 2 | Pecah `player.js`, penyimpanan bisa diganti | SELESAI (2026-12-21, 7.10) |
+| 3 | Skema v3 (graf) + migrasi | di luar v1.0; skema v2 dipakai |
+| 4 | Renderer: kontrak, teks, VN, komik, audio, efek ketik, transisi | SELESAI (7.11, 7.12, 7.13) |
+| 5 | Editor kode lanjutan | sebagian (tab Periksa = panel validasi); cari-ganti, autocomplete, pohon modul di daftar tunggu |
+| 6 | Peta graf: jalan buntu dan tak terjangkau | dikerjakan di Tahap C (tetap skema v2) |
+| 7 | Aset lanjutan | gambar dan audio di ekspor SELESAI; video di daftar tunggu |
+| 8 | Simpan ke GitHub | di luar v1.0 |
+| 9 | Renderer lanjutan: RPG, 3D | di luar v1.0 |
 
 **Keputusan pemilik 2026-12-21:** lihat `KEPUTUSAN-TAHAP-2-4.md` (demo 30–45 menit di browser, renderer pertama = teks lalu VN lalu komik, layar sebagai pohon komponen data, aksi sebagai data, aset ber-anggaran, ekspor sebagian). Kontrak lama di bawah ditunda.
 

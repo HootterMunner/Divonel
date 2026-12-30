@@ -5,7 +5,7 @@ let selectMode=false, selectIds=new Set(), hapusLanjut=null;
 const viewPerLevel=new Map();
 function vMap(s){
   const sub=mapPath?`<button type="button" class="sm" data-a="ncs" data-id="${mapPath}">+ Sub-bab</button>`:`<button type="button" class="sm" data-a="nc">+ Bab</button>`;
-  const top=`<div class="peta-top"><div class="peta-crumb-wrap"><div class="peta-crumb">${petaCrumb(s)}</div></div><div class="peta-acts"><div class="row" id="mtb"></div><button type="button" class="sm" data-a="mnp">+ Bagian</button>${sub}<button type="button" class="sm" data-a="ide-baru" data-id="kumpulan">+ Kumpulan</button><button type="button" class="sm" data-a="cari">🔍 Cari</button><button type="button" class="sm${selectMode?' on':''}" data-a="selmode">☑ Pilih</button></div></div>`;
+  const top=`<div class="peta-top"><div class="peta-crumb-wrap${mapPath?'':' akar'}"><div class="peta-crumb">${petaCrumb(s)}</div></div><div class="peta-acts"><div class="row" id="mtb"></div><button type="button" class="sm" data-a="mnp">+ Bagian</button>${sub}<button type="button" class="sm" data-a="ide-baru" data-id="kumpulan">+ Kumpulan</button><button type="button" class="sm" data-a="cari">🔍 Cari</button><button type="button" class="sm${selectMode?' on':''}" data-a="selmode">☑ Pilih</button><button type="button" class="sm al-tbl" id="al-tbl" data-a="alur" hidden></button></div></div>`;
   if(!s.passages.length && !s.chapters.length)return `<div id="peta-host">${top}${empty('Peta kosong','Buat bagian cerita untuk melihatnya di sini.',`<button class="pr" data-a="mnp">Tambah bagian</button>`)}</div>`;
   const {folders,nodes}=containersAt(s,mapPath);
   const help = mapPath && !folders.length && !nodes.length ?
@@ -173,17 +173,22 @@ function drawMap(){
 
   const kodeFs = kodeDiLevel(s, nodes);
   kodePosisi(s, nodes, kodeFs);
+  const al = alurCerita(s);
   let n='';
   folders.forEach(c => {
     const ps = s.passages.filter(p => p.chapter === c.id).length;
     const sub = s.chapters.filter(x => x.parent === c.id).length;
     const t = c.title.length > 14 ? c.title.slice(0,13)+'…' : c.title;
-    n += `<g class="nd folder${sel===c.id?' on':''}${selectIds.has(c.id)?' sel':''}" data-id="${c.id}" transform="translate(${c.x} ${c.y})"><rect width="160" height="88" rx="14"/><text x="14" y="46" style="font-size:22px">📁</text><text x="46" y="30" class="t1">${esc(t)}</text><text x="46" y="52" class="t2">${ps} bagian${sub?` · ${sub} sub`:''}</text></g>`;
+    const dalam = turunanFolder(s.chapters, c.id), kena = s.passages.filter(p => dalam.has(p.chapter)).map(p => alurJenis(al, p.id)[0]).filter(Boolean);
+    const lbg = kena.length ? alurLencana(ALUR_JENIS.find(j => kena.includes(j)), 156, 4, kena.length) : '';
+    n += `<g class="nd folder${sel===c.id?' on':''}${selectIds.has(c.id)?' sel':''}" data-id="${c.id}" transform="translate(${c.x} ${c.y})"><rect width="160" height="88" rx="14"/><text x="14" y="46" style="font-size:22px">📁</text><text x="46" y="30" class="t1">${esc(t)}</text><text x="46" y="52" class="t2">${ps} bagian${sub?` · ${sub} sub`:''}</text>${lbg}</g>`;
   });
   nodes.forEach(p => {
     const inn = s.passages.reduce((k,x) => k + x.choices.filter(c => c.to === p.id).length, 0);
     const t = p.title.length > 17 ? p.title.slice(0,16)+'…' : p.title;
-    n += `<g class="nd${p.start?' st':''}${sel===p.id?' on':''}${selectIds.has(p.id)?' sel':''}" data-id="${p.id}" transform="translate(${p.x} ${p.y})"><rect width="140" height="70" rx="12"${ideWarna(p)?` style="stroke:${ideWarna(p)};stroke-width:2.5;fill:${ideWarna(p)}26"`:''}/><text x="12" y="30" class="t1">${esc(t)}</text><text x="12" y="52" class="t2">${p.choices.length} keluar · ${inn} masuk</text>${p.start?'<text x="118" y="18" class="stt">★</text>':''}</g>`;
+    const j = alurJenis(al, p.id)[0] || '';
+    const ket = j ? (j==='buntu'?'■ ':'⚠ ')+ALUR_LABEL[j] : `${p.choices.length} keluar · ${inn} masuk`;
+    n += `<g class="nd${p.start?' st':''}${sel===p.id?' on':''}${selectIds.has(p.id)?' sel':''}${j?' al-'+j:''}" data-id="${p.id}" transform="translate(${p.x} ${p.y})"><rect width="140" height="70" rx="12"${ideWarna(p)?` style="stroke:${ideWarna(p)};stroke-width:2.5;fill:${ideWarna(p)}26"`:''}/><text x="12" y="30" class="t1">${esc(t)}</text><text x="12" y="52" class="t2">${ket}</text>${p.start?'<text x="118" y="18" class="stt">★</text>':''}${j?alurLencana(j,138,2):''}</g>`;
   });
 
   n += kodeNodesHTML(s, nodes, kodeFs);
@@ -201,7 +206,8 @@ function drawMap(){
     tb += `<button class="sm" data-a="selall">Pilih Semua</button>`;
     if (selectIds.size > 0) tb += `<button class="sm del" data-a="seldel">Hapus (${selectIds.size})</button>`;
   } else if (sel && nodes.some(x => x.id === sel)) {
-    tb += `<button class="sm" data-a="ep" data-id="${sel}">Buka di Editor</button>`;
+    tb += `<button class="sm" data-a="ep" data-id="${sel}">Buka di Editor</button><button class="sm" data-a="ide-peta-sambung" data-id="${sel}">+ Tersambung</button><button class="sm" data-a="ide-uji" data-id="${sel}">▶ Uji dari sini</button>`;
+    if (alurBisaAkhir(al, sel)) tb += `<button class="sm" data-a="ide-akhir" data-id="${sel}">✓ Memang akhir</button>`;
   } else if (sel && kodeFs.some(f => f.id === sel)) {
     tb += `<button class="sm" data-a="es" data-id="${sel}">Buka skrip</button>`;
   } else if (sel && sel.startsWith('km:')) {
@@ -209,5 +215,13 @@ function drawMap(){
   }
   const mtb = $('mtb');
   if(mtb) mtb.innerHTML = tb;
+  const tbl = $('al-tbl');
+  if(tbl){const jml = alurJumlah(s, al);tbl.hidden = !jml;tbl.textContent = '⚠ Alur ('+jml+')';}
+}
+/* Geser Peta seperlunya agar simpul bagian ini terlihat (dipakai sesudah membuat bagian tersambung). */
+function petaTampakkan(p){
+  const r=$('msv')&&$('msv').getBoundingClientRect();if(!r||p.x==null||p.y==null)return;
+  const x=view.x+p.x*view.k,y=view.y+p.y*view.k,w=140*view.k,h=70*view.k;
+  if(x<8||x+w>r.width-8||y<8||y+h>r.height-110){view.x=r.width/2-(p.x+70)*view.k;view.y=r.height/2-(p.y+35)*view.k;applyView()}
 }
 /* ╚══════════════════════════════════════════════════════════╝ */

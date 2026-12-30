@@ -64,7 +64,28 @@ dialog{border-radius:16px;padding:16px}
 .ly-gambar{max-width:100%;height:auto}
 .ly-bar{height:10px;border-radius:6px;background:rgba(127,127,127,.25);overflow:hidden}
 .ly-bar>i{display:block;height:100%;background:currentColor;opacity:.75}
+/* Tema cerita dipasang pada wadah layar (variabel warna); sudut dan bayangan lewat kelas; timpaan per komponen lewat style="". */
+.ly .ly-bar{margin:6px 0}
+.ly .card>button{margin-top:6px}
+.ly-daftar>p{margin:0}
+.ly button,.ly h1,.ly h2,.ly-tema button{font-family:inherit}
+.ly-tema{color:var(--t)}
+.ly-tema.ly-penuh{color:var(--t-latar,var(--t))}
+.ly-tema.ly-penuh .sub,.ly-tema.ly-penuh .mt{color:inherit;opacity:.75}
+.ly-tema.ly-penuh .card{color:var(--t)}
+.ly-sudut .card,.ly-sudut button,.ly-sudut .ly-bar,.ly-sudut .ly-gambar,.ly-sudut.ly-berlapis .ly-panel,dialog.ly-sudut{border-radius:var(--ly-sudut)}
+.ly-bayang .card,.ly-bayang button,.ly-bayang .ly-gambar{box-shadow:var(--ly-bayang)}
 
+/* Pemberitahuan (efek kabari, layar "kabar") */
+#kabar-host{position:fixed;z-index:60;top:calc(56px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(420px,calc(100vw - 24px));display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.ly-kabar{pointer-events:auto;cursor:pointer;flex:none;animation:kabar-masuk .25s ease}
+.ly-kabar .card{margin:0;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.ly-kabar .card p{margin:2px 0;overflow-wrap:anywhere;color:inherit}
+.ly-kabar p:empty{display:none}
+.ly-kabar .card>p:first-child{font-weight:700}
+.ly-kabar .card button{margin-top:4px}
+@keyframes kabar-masuk{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ly-kabar{animation:none}}
 /* Tata layar non-dialog (#ly-host, lihat player-ui.js layarPasang) */
 .ly-host{position:fixed;z-index:50;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .ly-host .ly-panel{box-sizing:border-box;max-width:100%}
@@ -171,9 +192,11 @@ body.gim .stage .pc{font-size:var(--huruf,16px)!important}
 body.gim .stage .ch{font-size:var(--huruf,16px)}
 body.gim .vn-kotak{font-size:var(--huruf,16px)}
 .stage.penuh .tx-halaman .pc{margin-top:6px!important}
-.stage.penuh:has(>.tx)>.bilah-zona{left:auto;width:44px;height:44px;padding:0}
-/* mode teks: ketuk tengah sudah memunculkan bilah, jadi ☰ tidak digambar agar tidak memakan lebar baca (tetap bisa difokus keyboard) */
-.stage.penuh:has(>.tx)>.bilah-zona:not(:focus-visible){opacity:0}
+.stage.penuh:has(>.tx)>.bilah-zona{left:auto;width:56px}
+/* mode teks: ☰ berada di atas teks, jadi halaman diberi ruang atas seukuran tombolnya */
+.stage.penuh>.tx-halaman{padding-top:calc(44px + env(safe-area-inset-top,0px))}
+body.gim .stage>.bilah-zona.melayang{display:flex;position:fixed;top:env(safe-area-inset-top,0px);right:calc(6px + env(safe-area-inset-right,0px));width:44px;height:44px;margin:0;padding:0;border:0;background:transparent;z-index:9}
+body.gim .stage:has(>.melayang)>.kepala{padding-right:48px}
 
 /* Kurangi gerak (preferensi sistem): tanpa animasi dan transisi; gambar lama langsung hilang. */
 @media (prefers-reduced-motion:reduce){.vn *,.stage,body.gim *{animation:none!important;transition:none!important;scroll-behavior:auto!important}.vn-keluar{display:none}}

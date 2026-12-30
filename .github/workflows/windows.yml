@@ -1,0 +1,68 @@
+# Membangun Divonel.exe (Windows, portable) dan mengujinya langsung di Windows.
+# Berjalan saat ada push ke cabang v1.0 atau tag v*; tag juga menerbitkannya di halaman Releases.
+name: Aplikasi Windows
+on:
+  push:
+    branches: [v1.0]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bangun:
+    runs-on: windows-latest
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static   # .exe tidak butuh pemasangan Visual C++
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Pasang alat
+        working-directory: desktop
+        run: npm ci
+      - name: Siapkan isi aplikasi
+        working-directory: desktop
+        run: node siapkan.mjs
+      - name: Tes bagian Rust
+        working-directory: desktop/src-tauri
+        run: cargo test --release -- --include-ignored
+      - name: Bangun .exe
+        working-directory: desktop
+        run: npm run build
+      - name: Uji .exe yang sebenarnya
+        working-directory: desktop
+        run: |
+          npm install --no-save playwright-core@1
+          node uji-exe.mjs src-tauri/target/release/Divonel.exe
+      - name: Ukuran
+        shell: pwsh
+        run: '"Divonel.exe: {0:N1} MB" -f ((Get-Item desktop/src-tauri/target/release/Divonel.exe).Length / 1MB) | Tee-Object -Append $env:GITHUB_STEP_SUMMARY'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Divonel-windows
+          path: desktop/src-tauri/target/release/Divonel.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: gambar-uji
+          path: desktop/hasil-uji/
+          if-no-files-found: ignore
+  terbit:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: bangun
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: Divonel-windows
+      - name: Terbitkan di Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: >
+          gh release create "$TAG" Divonel.exe --repo "$GITHUB_REPOSITORY" --title "Divonel $TAG"
+          --notes "Aplikasi Windows portable: unduh Divonel.exe lalu jalankan, tidak perlu dipasang. Butuh WebView2 (sudah ada di Windows 11 dan Windows 10 terbaru). Windows mungkin menampilkan peringatan karena berkas belum ditandatangani: pilih More info, lalu Run anyway."

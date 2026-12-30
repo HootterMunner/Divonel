@@ -120,6 +120,21 @@
   <script src="player-riwayat.js"></script>
   <script src="player-suara.js"></script>
     <script>
+    // Galat saat bermain dilaporkan ke editor (hanya pratinjau) supaya panel Play bisa menjelaskan dan memberi "Lompat ke sana".
+    let galatLaporan = '[]';
+    function laporGalat() {
+      try {
+        if (window.parent === window || typeof eng === 'undefined' || !eng) return;
+        const a = eng.galatAksi, daftar = [].concat(eng.err || [], a ? [a.pesan] : [], eng.galatTampil ? [eng.galatTampil] : []);
+        const kunci = JSON.stringify(daftar);
+        if (kunci === galatLaporan) return;
+        galatLaporan = kunci;
+        let bagian = null;
+        try { bagian = eng.inti.tampilan().scene; } catch (e) {}
+        window.parent.postMessage({ tipe: 'divonel-galat', daftar, bagian, sebelum: a ? a.sebelum : '', berhenti: !!(eng.err && eng.err.length) }, '*');
+      } catch (e) {}
+    }
+
     // Jembatan Klik untuk tombol di dalam Player
     document.addEventListener('click', function(e) {
       const el = e.target.closest('[data-a]');
@@ -131,6 +146,7 @@
       // Panggil fungsi aksiPlay bawaan player.js Anda
       if (typeof aksiPlay === 'function') {
         // aksiPlay mengembalikan true jika perlu render ulang
+        if (['go', 'bk', 'rs', 'ld-go', 'lanjut', 'baru'].includes(aksi) && typeof eng !== 'undefined' && eng) eng.galatAksi = null;
         const perluRender = aksiPlay(aksi, id, el);
         
         if (perluRender) {
@@ -140,6 +156,7 @@
             document.getElementById('app').innerHTML = vPlay(s);
           }
         }
+        laporGalat();
       }
     });
   </script>
@@ -147,11 +164,13 @@
   <script>
     // Jembatan Listener Iframe -> Panggil fungsi asli
     window.addEventListener('message', function(event) {
-      if (event.data && event.data.type === 'DIVONEL_SET') { if (typeof window.cobaUbahDariEditor === 'function') window.cobaUbahDariEditor(event.data.k, event.data.raw); return; }
+      if (event.data && event.data.type === 'DIVONEL_SET') { if (typeof window.cobaUbahDariEditor === 'function') window.cobaUbahDariEditor(event.data.k, event.data.raw); laporGalat(); return; }
       if (!event.data || event.data.type !== 'LOAD_STORY') return;
       // Panggil fungsi yang sudah kita perbaiki di player.js
       if (typeof window.putarCeritaDariEditor === 'function') {
+        galatLaporan = '[]';
         window.putarCeritaDariEditor(event.data.data);
+        laporGalat();
       }
     });
   </script>

@@ -8,6 +8,7 @@ const ed=await br.newPage();ed.on('pageerror',e=>gE.push(e.message));
 await ed.route(/googleapis|jsdelivr|gstatic/,r=>r.abort());await ed.goto(BASE+'index.html');await ed.waitForTimeout(800);
 /* membuat cerita + aset gambar berukuran nyata lalu mengekspornya */
 const ekspor=(story,gambar={})=>ed.evaluate(async([s,g])=>{
+  if(s.menuUtama===undefined)s.menuUtama=false; /* uji ini tidak menguji menu utama */
   const buat=(w,h,c)=>new Promise(o=>{const k=document.createElement('canvas');k.width=w;k.height=h;const x=k.getContext('2d');x.fillStyle=c;x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='48px sans-serif';x.fillText(w+'x'+h,20,60);k.toBlob(o,'image/png')});
   db.stories=db.stories.filter(v=>v.id!==s.id);db.stories.push(s);
   for(const[id,[w,h,c]]of Object.entries(g))await tambahAset(s.id,id,await buat(w,h,c));
@@ -234,5 +235,49 @@ for(const[w,h]of UKURAN){
   await p.click('.ly-host button:has-text("Tutup")');await p.waitForTimeout(400);
   if(await p.evaluate(()=>!!document.querySelector('#dlg[open]')))await p.keyboard.press('Escape');await p.waitForTimeout(600);
   ok('Halaman: panel ditutup, kolom dihitung ulang lagi',await rapi());await p.context().close()}
+/* ── 7. menu utama bawaan dan ikon ☰ di semua mode ── */
+{const s=cerita('mn');s.menuUtama=true;const p=await buka(await ekspor({...s,id:'mn0'},GAMBAR),844,390);await p.context().close();
+  const t=tx3('mu',dua);
+  const bawaan=await ed.evaluate(async s=>{inlineJanji.delete(s.id);db.stories.push(s);await inlineSiap(s.id);return await bangunGame(denganInline(s))},{...t,id:'mn1'});
+  const mati=await ekspor({...t,id:'mn2',menuUtama:false});
+  for(const[w,h]of UKURAN){const E=`${w}x${h}`;
+    const q=await buka(bawaan,w,h);
+    ok(`Menu utama ${E}: bawaan tampil tanpa diminta; Mulai masuk ke cerita`,await q.evaluate(()=>!!document.querySelector('.ly-penuh'))&&(await q.click('#ly-host button:has-text("Mulai")'),await q.waitForTimeout(300),await q.evaluate(()=>!document.getElementById('ly-host'))));
+    await q.context().close();
+    const r=await buka(mati,w,h);ok(`Menu utama ${E}: bisa dimatikan`,await r.evaluate(()=>!document.getElementById('ly-host')));await r.context().close();
+  }}
+{const semua=[['teks',await ekspor(tx3('ik',dua))],['vn',vn],['komik',km]];
+  for(const[nama,html]of semua)for(const[w,h]of UKURAN){const E=`${nama} ${w}x${h}`,p=await buka(html,w,h,{'divonel-atur-kecepatan':'instan'});
+    const m=await p.evaluate(()=>{const b=[...document.querySelectorAll('.bilah-zona span')];if(b.length!==1)return{n:b.length};const e=b[0],r=e.getBoundingClientRect(),cs=getComputedStyle(e);let op=1;for(let x=e;x;x=x.parentElement)op*=+getComputedStyle(x).opacity;
+      const atas=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+      const tabrak=[...document.querySelectorAll('#app p[data-p],#app .km-balon,#app .kepala button,#app .ch,#app h2')].filter(x=>x.offsetParent).flatMap(x=>[...x.getClientRects()]).filter(q=>q.left<r.right-1&&q.right>r.left+1&&q.top<r.bottom-1&&q.bottom>r.top+1&&q.left<innerWidth).length;
+      return{n:1,w:r.width,h:r.height,kanan:innerWidth-r.right,atas:r.top,op,bg:cs.backgroundColor,kena:!!atas&&!!atas.closest('.bilah-zona'),tabrak}});
+    ok(`☰ ${E}: terlihat semi-transparan di pojok kanan atas, ≥44px, bisa diketuk, tidak menimpa teks/tombol`,m.n===1&&m.w>=43.5&&m.h>=43.5&&m.kanan<=16&&m.atas<=12&&m.op===1&&/rgba\(.*0\.\d+\)/.test(m.bg)&&m.kena&&!m.tabrak,JSON.stringify(m));
+    await p.locator('.bilah-zona span').click();await p.waitForTimeout(250);
+    ok(`☰ ${E}: ketukan membuka bilah atau menu`,await p.evaluate(()=>{const k=document.querySelector('.kepala');return document.getElementById('dlg').open||(!!k&&getComputedStyle(k).display!=='none')}));
+    await p.context().close();}}
+/* ── 8. titik fokus latar dan bingkai hitam ── */
+{const s=cerita('fk');const html=await ed.evaluate(async([s,g])=>{
+    const buat=(w,h)=>new Promise(o=>{const k=document.createElement('canvas');k.width=w;k.height=h;const x=k.getContext('2d');x.fillStyle='#f00';x.fillRect(0,0,w/2,h);x.fillStyle='#00f';x.fillRect(w/2,0,w/2,h);k.toBlob(o,'image/png')});
+    s.menuUtama=false;s.awal='';db.stories.push(s);await tambahAset(s.id,'latar1',await buat(1280,720));await tambahAset(s.id,'latar2',await buat(1280,720));
+    ubahMetaAset(s,'latar1',{fokusX:'100',fokusY:'0'});ubahMetaAset(s,'latar2',{bingkai:true});
+    inlineJanji.delete(s.id);await inlineSiap(s.id);return await bangunGame(denganInline(s))},[s,{}]);
+  const p=await buka(html,390,780,{'divonel-atur-kecepatan':'instan'});
+  const gaya=()=>p.evaluate(()=>{const i=document.querySelector('img.vn-latar:not(.vn-keluar)'),c=getComputedStyle(i);return[c.objectFit,c.objectPosition,c.backgroundColor].join(' ')});
+  ok('Fokus: latar dipotong mengikuti titik fokus',await gaya().then(v=>v.startsWith('cover 100% 0%')),await gaya());
+  const px=await p.screenshot({clip:{x:10,y:150,width:1,height:1}});
+  const warna=await p.evaluate(async b=>{const i=new Image();i.src='data:image/png;base64,'+b;await i.decode();const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');x.drawImage(i,0,0);return[...x.getImageData(0,0,1,1).data]},px.toString('base64'));
+  ok('Fokus: di layar tegak yang terlihat adalah sisi kanan gambar (biru)',warna[2]>warna[0]+100,warna.join());
+  await p.click('.vn-ketuk',{position:{x:60,y:90}});await p.waitForTimeout(150);await p.click('.vn-pilihan .ch >> nth=0');await p.waitForTimeout(900);
+  ok('Fokus: opsi bingkai hitam menampilkan gambar utuh',await gaya().then(v=>v.startsWith('contain')&&/rgb\(0, 0, 0\)/.test(v)),await gaya());
+  await p.context().close();
+  await ed.setViewportSize({width:1100,height:800});
+  await ed.evaluate(()=>{db.active='fk';diPustaka=false;docView='main';render()});await ed.waitForTimeout(400);
+  await ed.evaluate(()=>{ideBukaBerkas('a','latar1');ideSbRender();ideEditorRender()});await ed.waitForSelector('#ide-apv img');
+  const k=await ed.locator('#ide-apv img').boundingBox();await ed.mouse.click(k.x+k.width*.25,k.y+k.height*.75);await ed.waitForTimeout(200);
+  ok('Editor: ketuk pratinjau mengubah titik fokus',await ed.evaluate(()=>{const a=db.stories.find(v=>v.id==='fk').aset.latar1;return Math.abs(a.fokus.x-25)<=2&&Math.abs(a.fokus.y-75)<=2&&+document.getElementById('ide-am-fokusX').value===a.fokus.x}));
+  await ed.check('#ide-am-bingkai');await ed.waitForTimeout(150);
+  ok('Editor: centang bingkai hitam tersimpan',await ed.evaluate(()=>db.stories.find(v=>v.id==='fk').aset.latar1.bingkai===true));
+}
 ok('Tanpa galat JavaScript',!gE.length,gE.join('|'));
 await br.close();console.log(gagal?`\n${gagal} GAGAL`:'\nSemua lulus');process.exit(gagal?1:0);

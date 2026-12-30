@@ -20,8 +20,32 @@ const html=await ed.evaluate(async(b64)=>{
   db.stories.push(s);
   await tambahAset('med','musik',blob);
   inlineJanji.delete('med');await inlineSiap('med');
-  return await bangunGame(denganInline(s));
+  return await bangunGame(denganInline({...s,menuUtama:false}));
 },wavB64);
+/* ── tiga saluran suara dengan volume sendiri ── */
+{const html3=await ed.evaluate(async b64=>{
+    const blob=new Blob([Uint8Array.from(atob(b64),c=>c.charCodeAt(0))],{type:'audio/wav'});
+    const s={version:'1.2',id:'sal',title:'Saluran',menuUtama:false,awal:'',chapters:[{id:'c1',title:'B'}],folders:[],files:[],
+      passages:[{id:'p1',title:'Satu',chapter:'c1',x:0,y:0,start:true,content:'Satu',suara:'musik',choices:[{id:'a',text:'Ke dua',to:'p2'}]},
+        {id:'p2',title:'Dua',chapter:'c1',x:0,y:0,content:'Dua',suara:'musik',bunyi:'pintu',ucapan:'sapa',choices:[]}]};
+    db.stories.push(s);for(const id of ['musik','pintu','sapa'])await tambahAset('sal',id,blob);
+    inlineJanji.delete('sal');await inlineSiap('sal');return await bangunGame(denganInline(s))},wavB64);
+  const q=await br.newPage({viewport:{width:390,height:780}});const gq=[];q.on('pageerror',e=>gq.push(e.message));
+  await q.addInitScript(()=>{const A=window.Audio;window.__bunyi=[];window.Audio=function(){const a=new A();window.__bunyi.push(a);return a}});
+  await q.route(BASE+'saluran.html',r=>r.fulfill({contentType:'text/html',body:html3}));await q.goto(BASE+'saluran.html');await q.waitForTimeout(600);
+  ok('Saluran: di bagian tanpa efek/ucapan hanya musik yang dibuat',await q.evaluate(()=>__bunyi.length===1&&__bunyi[0].loop));
+  await q.click('button.ch');await q.waitForTimeout(700);
+  const v=()=>q.evaluate(()=>__bunyi.map(a=>[a.loop?1:0,a.volume].join(':')).join());
+  ok('Saluran: efek dan ucapan diputar sekali dengan volume bawaan sendiri; musik tidak diulang',await v()==='1:0.6,0:0.8,0:1',await v());
+  await q.click('[data-a="ly-buka"][data-id="menu"] >> nth=0');await q.click('dialog button:has-text("Pengaturan")');
+  const teks=await q.textContent('#dlg');
+  ok('Saluran: pengaturan punya volume musik, efek, dan suara terpisah',/Volume musik/.test(teks)&&/Volume efek/.test(teks)&&/Volume suara/.test(teks));
+  const tekan=(judul,n)=>q.evaluate(([j,n])=>{const d=document.getElementById('dlg'),semua=[...d.querySelectorAll('*')],t=semua.find(e=>!e.children.length&&e.textContent===j),b=semua.slice(semua.indexOf(t)).filter(e=>e.tagName==='BUTTON'&&e.textContent.trim()===n)[0];b.click()},[judul,n]);
+  await tekan('Volume efek','20');await q.waitForTimeout(150);
+  ok('Saluran: mengubah volume efek hanya mengubah efek',await v()==='1:0.6,0:0.2,0:1',await v());
+  await tekan('Volume suara','0');await tekan('Volume musik','100');await q.waitForTimeout(150);
+  ok('Saluran: volume suara dan musik terpisah dan tersimpan',await v()==='1:1,0:0.2,0:0'&&await q.evaluate(()=>[localStorage.getItem('divonel-atur-volume'),localStorage.getItem('divonel-atur-volume-efek'),localStorage.getItem('divonel-atur-volume-suara')].join()==='100,20,0'),await v());
+  ok('Saluran: tanpa galat JavaScript',!gq.length,gq.join('|'));await q.close()}
 ok('Ekspor: HTML terbangun dan membawa data audio',typeof html==='string'&&/data:audio\/wav;base64,/.test(html));
 const g=await br.newPage({viewport:{width:390,height:780}});const gG=[];g.on('pageerror',e=>gG.push(e.message));
 await g.route(BASE+'game-uji.html',r=>r.fulfill({contentType:'text/html',body:html}));await g.goto(BASE+'game-uji.html');await g.waitForTimeout(700);
@@ -61,7 +85,7 @@ const html2=await ed.evaluate(async()=>{
   const s={version:'1.2',id:'lay',title:'Layar',awal:'slot = 8\nskor = 1',chapters:[{id:'c1',title:'B'}],folders:[],files:[],
     layar:{menu:{akar:{tipe:'jendela',judul:'Menu Rahasia',isi:[{tipe:'teks',teks:'Skor kini {skor}'},{tipe:'tombol',label:'Naik skor',aksi:{aksi:'ubahNilai',kunci:'skor',nilai:'9'}},{tipe:'tombol',label:'Ke bagian dua',aksi:{aksi:'pindahKe',id:'p2'}},{tipe:'tombol',label:'Simpan',aksi:{aksi:'bukaLayar',id:'simpan'}},{tipe:'tombol',label:'Tutup',aksi:{aksi:'tutupLayar'}}]}}},
     passages:[{id:'p1',title:'Satu',chapter:'c1',x:0,y:0,start:true,content:'Bagian satu',choices:[]},{id:'p2',title:'Dua',chapter:'c1',x:0,y:0,content:'Bagian dua',choices:[]}]};
-  db.stories.push(s);inlineJanji.delete('lay');await inlineSiap('lay');return await bangunGame(denganInline(s));
+  db.stories.push(s);inlineJanji.delete('lay');await inlineSiap('lay');return await bangunGame(denganInline({...s,menuUtama:false}));
 });
 await g.unroute(BASE+'game-uji.html');await g.route(BASE+'game-uji2.html',r=>r.fulfill({contentType:'text/html',body:html2}));await g.goto(BASE+'game-uji2.html');await g.waitForTimeout(600);
 await g.click('button[data-a="ly-buka"]');await g.waitForTimeout(300);

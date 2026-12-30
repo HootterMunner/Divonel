@@ -57,3 +57,16 @@
 .nd.km path{fill:var(--card);stroke:#8B5CF6;stroke-width:2}
 .nd.km.on path{stroke:#6D28D9;stroke-width:3}
 .nd.km.redup{opacity:.55}
+
+/* Tanda masalah alur (editor/alur.js): tautan putus, tak terjangkau, jalan buntu. Lencana tetap tampil walau simpul diberi warna sendiri. */
+.nd.al-putus:not(.on) rect{stroke:#DC2626;stroke-width:2.5}
+.nd.al-lepas:not(.on) rect{stroke:#D97706;stroke-width:2;stroke-dasharray:6 4}
+.nd.al-buntu:not(.on) rect{stroke:#6B7280;stroke-width:2}
+.nd.al-putus .t2{fill:#B91C1C;font-weight:700}
+.nd.al-lepas .t2{fill:#B45309;font-weight:700}
+.al-lencana circle{stroke:var(--card);stroke-width:2}
+.al-l-putus circle{fill:#DC2626}
+.al-l-lepas circle{fill:#D97706}
+.al-l-buntu circle{fill:#6B7280}
+.nd .al-lencana text{fill:#fff;font-size:12px;font-weight:700}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .nd.al-putus:not(.st) .t2{fill:#F87171}:root:not([data-theme="light"]) .nd.al-lepas:not(.st) .t2{fill:#FBBF24}}

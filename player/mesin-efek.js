@@ -49,6 +49,13 @@ function terapkanEfek(daftar, status, opsi = {}, d = 0, h = { n: 0 }) {
       status.tambahItem(hitung(e.item, status, acak, 0, baru()), e.di);
     } else if (e.buang !== undefined) {
       status.hapusItem(hitung(e.buang, status, acak, 0, baru()), e.di);
+    } else if (e.kabar !== undefined) {
+      // Pemberitahuan untuk pemain: hanya tampilan, tidak mengubah status. {nama} di teks diisi saat efek dijalankan.
+      if (typeof e.kabar !== "string" || (e.judul !== undefined && typeof e.judul !== "string")) throw new Error("'kabar' dan 'judul' harus teks");
+      if (opsi.kabar) {
+        const isi = (t) => MesinD.isiTemplat(t, status, opsi.ini).slice(0, 400);
+        opsi.kabar(isi(e.kabar), e.judul === undefined ? "" : isi(e.judul));
+      }
     } else if (e.pancar !== undefined) {
       if (typeof e.pancar !== "string" || !opsi.pancar) throw new Error("'pancar' harus teks dan hanya berlaku di dalam cerita yang berjalan");
       const hasil = opsi.pancar(e.pancar);

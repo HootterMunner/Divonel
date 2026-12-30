@@ -74,11 +74,12 @@ function buatInti({ cerita, status = buatStatus(), acak: acakLuar, log = () => {
     }
     // Atomik lewat JURNAL perubahan (bukan potret seluruh status): biaya per aksi mengikuti jumlah nilai yang berubah.
     const tanda = jurnal.length;
-    const cad = { a: aktif, l: aktif ? salin(aktif.lokal) : null, r: acak.keadaan ? acak.keadaan() : null };
+    const cad = { a: aktif, l: aktif ? salin(aktif.lokal) : null, r: acak.keadaan ? acak.keadaan() : null, k: kabar.slice() };
     const pulihkan = () => {
       aktif = cad.a;
       if (aktif) aktif.lokal = cad.l;
       if (cad.r !== null) acak.pulihkan(cad.r);
+      kabar = cad.k;
       balikJurnal(tanda);
     };
     kedalaman++;
@@ -122,7 +123,13 @@ function buatInti({ cerita, status = buatStatus(), acak: acakLuar, log = () => {
   // ── Peristiwa (event bus) dan waktu (tick) ──
   // Aturan cerita: [{ saat: "nama", jika?, efek: [...] }]. Peristiwa bawaan: "mulai", "masuk", "tick", "berubah <variabel>".
   // Peristiwa lain dipancarkan oleh efek {pancar:"nama"}. Aturan pertama yang menghasilkan 'pergi' menang.
-  const opsiEfek = { acak, pancar: (n) => pancar(n), tunggu: (n) => tick(n) };
+  // Pemberitahuan yang menunggu ditampilkan (bukan bagian status: tidak disimpan). Dibatalkan bila aksinya gagal.
+  let kabar = [];
+  const taruhKabar = (teks, judul) => {
+    if (kabar.length >= 12) kabar.shift();
+    kabar.push({ teks, judul });
+  };
+  const opsiEfek = { acak, pancar: (n) => pancar(n), tunggu: (n) => tick(n), kabar: taruhKabar };
   function pancar(nama) {
     if (typeof nama !== "string" || !nama.trim()) throw new Error("Nama peristiwa harus teks");
     if (++rantai > BATAS.pancar) throw new Error("Terlalu banyak peristiwa beruntun (mungkin saling memicu tanpa henti)");
@@ -312,6 +319,7 @@ function buatInti({ cerita, status = buatStatus(), acak: acakLuar, log = () => {
   }
   function urungkan(r) {
     if (!r || !(r.ubah instanceof Map) || !adaScene(r.scene)) throw new Error("Catatan urungkan tidak sah");
+    kabar = [];
     aman(() => {
       status.pulihkanSelisih(r.ubah);
       pulihLokal(r.scene, r.lokal);
@@ -326,6 +334,7 @@ function buatInti({ cerita, status = buatStatus(), acak: acakLuar, log = () => {
     const scene = cerita.scene[data.scene];
     const j = jenisScene.get(scene.jenis);
     if (!j || scene.jenis !== data.jenis) throw new Error("Jenis scene pada simpanan tidak cocok dengan cerita saat ini");
+    kabar = [];
     aman(() => {
       status.pulihkan(data.status);
       const lokal = j.def.pulihkan ? j.def.pulihkan({ data: data.lokal, scene, ctx }) : salin(data.lokal ?? {});
@@ -338,6 +347,7 @@ function buatInti({ cerita, status = buatStatus(), acak: acakLuar, log = () => {
   function mulai() {
     const v = validasi();
     if (v.galat.length) throw new Error(`Cerita tidak valid:\n- ${v.galat.slice(0, 10).join("\n- ")}`);
+    kabar = [];
     aman(() => {
       pindahKe(cerita.mulai);
       const h = pancar("mulai");
@@ -358,6 +368,8 @@ function buatInti({ cerita, status = buatStatus(), acak: acakLuar, log = () => {
     selesaiCatat,
     urungkan,
     status,
+    /** Mengambil (sekaligus mengosongkan) pemberitahuan yang menunggu: [{ teks, judul }]. */
+    ambilKabar: () => kabar.splice(0),
     /** Jejak alasan: daftar() keputusan terakhir, aturan() hitungan aturan, bersihkan(). */
     jejak: status.jejak,
     pindahKe: (n) => aman(() => pindahKe(n)),

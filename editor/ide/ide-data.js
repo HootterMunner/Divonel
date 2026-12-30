@@ -105,8 +105,13 @@ const ideWarna=o=>ideWarnaOk(o&&o.warna)?o.warna:null;
 const ideBagianMasuk=(s,id)=>s.passages.filter(p=>p.id!==id&&(p.choices||[]).some(c=>c.to===id));
 const ideTersambungP=(s,p)=>!!p.start||s.passages.length<2||ideBagianMasuk(s,p.id).length>0;
 function ideTersambungF(s,f){const m=mode(f);if(m!=='biasa')return true;return s.passages.some(p=>terhubung(f,p))}
-const ideAsetDipakai=(s,id)=>s.passages.filter(p=>p.gambar===id||p.suara===id);
-const ideTersambungA=(s,id)=>ideAsetDipakai(s,id).length>0;
+/* Bagian yang memakai aset: dari rujukanAset (latar, suara, panel komik, figur di skrip bagian) ditambah efek bagian/pilihan. */
+const ideAsetDipakai=(s,id)=>{
+  const r=rujukanAset(s).filter(x=>x.id===id&&x.tujuan).map(x=>x.tujuan),sebut=t=>String(t||'').includes('"'+id+'"');
+  return s.passages.filter(p=>r.some(t=>t.jenis==='p'?t.id===p.id:(s.files||[]).some(f=>f.id===t.id&&terhubung(f,p)))||[p.masuk,...(p.choices||[]).map(c=>c.efek)].some(sebut));
+};
+/* Juga terhitung dipakai bila dirujuk di Nilai awal, skrip, atau layar (tidak menunjuk satu bagian). */
+const ideTersambungA=(s,id)=>ideAsetDipakai(s,id).length>0||rujukanAset(s).some(x=>x.id===id);
 function ideTersambung(s,t,id){
   if(t==='p'){const p=P(s,id);return !p||ideTersambungP(s,p)}
   if(t==='f'){const f=ideAdaSkrip(s,id);return !f||ideTersambungF(s,f)}
@@ -137,10 +142,10 @@ function ideKodeMilik(s,p,buat){
 function ideSinkronMilik(s,p){const f=(s.files||[]).find(x=>x.milik===p.id);if(f)f.name='⟨'+p.title+'⟩'}
 
 /* ── Buat / hapus ── */
-function ideBagianBaru(s,judul,chapter,pos){
+function ideBagianBaru(s,judul,chapter,pos,o){
   const p={id:uid(),title:judul,content:'',chapter:chapter||null,start:!s.passages.length,choices:[],refs:[],...(pos||{})};
   s.passages.push(p);
-  if(p.chapter&&typeof joinChain==='function')joinChain(s,p);
+  if(p.chapter&&!(o&&o.tanpaSambung)&&typeof joinChain==='function')joinChain(s,p); /* tanpaSambung: sambungan sudah ditentukan penulis ([[…]], Peta, "+ Bagian" di pilihan) */
   return p;
 }
 function ideSkripBaru(s,nama,folder){

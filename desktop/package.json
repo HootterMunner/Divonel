@@ -1,0 +1,7 @@
+{
+  "name": "divonel-desktop",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": { "siapkan": "node siapkan.mjs", "build": "tauri build --no-bundle" },
+  "devDependencies": { "@tauri-apps/cli": "2.13.1" }
+}

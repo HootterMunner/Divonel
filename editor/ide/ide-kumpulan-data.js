@@ -93,3 +93,64 @@ function kmHapusIsian(rows,p,nama){
   const t=kmTabel(rows,p),sasaran=t.anggota.length?t.anggota.map(a=>a.path):[p];
   return rows.filter(r=>!sasaran.some(x=>kmDi(r,x+'.'+nama)));
 }
+
+/* ── Salin / tempel massal ──
+   Bentuk teks: tabel (baris pertama = nama isian, kolom pertama = nama anggota; dipisah tab seperti salinan spreadsheet, atau ; atau ,)
+   atau baris "alamat = nilai". Titik menandai kedalaman, mis. tas.roti.jumlah. Semua alamat relatif terhadap kelompok yang dibuka. */
+const KM_TINGKAT=8; /* sama dengan batas ruas alamat di mesin */
+const kmKeTeks=v=>{const t=kmTampil(v);return t!==v&&kmNormal(t)!==v?v:t}; /* teks "5" tetap berkutip supaya tidak berubah jadi angka */
+function kmKeTabel(rows,p){
+  const aw=p+'.',isi=rows.filter(r=>r.n.startsWith(aw)).map(r=>[r.n.slice(aw.length),r.v]);
+  const anggota=new Map(),kol=new Set();
+  isi.forEach(([n,v])=>{const i=n.indexOf('.');if(i<0)return;const a=n.slice(0,i),k=n.slice(i+1);if(!anggota.has(a))anggota.set(a,new Map());anggota.get(a).set(k,v);kol.add(k)});
+  if(!anggota.size)return isi.map(([n,v])=>n+' = '+kmKeTeks(v)).join('\n');
+  const K=[...kol];
+  return [['nama',...K].join('\t'),...[...anggota].map(([a,m])=>[a,...K.map(k=>m.has(k)?kmKeTeks(m.get(k)):'')].join('\t'))].join('\n');
+}
+function kmPecahBaris(b,d){
+  if(d==='\t')return b.split('\t').map(x=>x.trim());
+  const out=[];let k='',kutip=false;
+  for(const c of b){if(c==='"'){kutip=!kutip;k+=c}else if(c===d&&!kutip){out.push(k.trim());k=''}else k+=c}
+  out.push(k.trim());return out;
+}
+/* -> {isi:[[alamatLengkap, nilaiMentah]]} atau {galat} */
+function kmUraiTempel(teks,p){
+  const baris=String(teks||'').replace(/\r/g,'').split('\n').filter(x=>x.trim());
+  if(!baris.length)return{galat:'Belum ada teks untuk ditempel.'};
+  const pertama=baris[0],isi=[];let galat=null;
+  const tambah=(nama,v,no)=>{
+    if(galat)return;const path=p+'.'+nama,ruas=path.split('.');
+    if(!ruas.every(kmNamaOk)){galat=`Baris ${no}: nama "${nama}" tidak sah. Pakai huruf, angka, dan garis bawah; titik untuk masuk lebih dalam.`;return}
+    if(ruas.length>KM_TINGKAT){galat=`Baris ${no}: "${path}" terlalu dalam (maksimal ${KM_TINGKAT} tingkat).`;return}
+    const n=kmNormal(v);if(n===null){galat=`Baris ${no}: tanda kurung pada "${v}" belum lengkap.`;return}
+    isi.push([path,n]);
+  };
+  const tabel=pertama.includes('\t')||(!/=/.test(pertama)&&/[;,]/.test(pertama));
+  if(tabel){
+    const d=pertama.includes('\t')?'\t':pertama.includes(';')?';':',',kepala=kmPecahBaris(pertama,d).slice(1);
+    if(!kepala.length||kepala.some(k=>!k))return{galat:'Baris pertama harus berisi: nama, lalu nama tiap isian.'};
+    if(baris.length<2)return{galat:'Di bawah baris judul belum ada anggota.'};
+    baris.slice(1).forEach((b,i)=>{const sel=kmPecahBaris(b,d),a=sel[0];
+      if(sel.length-1>kepala.length){galat=galat||`Baris ${i+2}: kolomnya lebih banyak daripada judul.`;return}
+      kepala.forEach((k,j)=>{if(sel[j+1]!==undefined&&sel[j+1]!=='')tambah(a+'.'+k,sel[j+1],i+2)})});
+  }else baris.forEach((b,i)=>{const m=b.match(/^([^=]+?)\s*=\s*(.*)$/);if(m)tambah(m[1].trim(),m[2],i+1);else galat=galat||`Baris ${i+1}: tulis "nama = nilai".`});
+  if(!galat&&!isi.length)galat='Tidak ada nilai yang bisa diambil.';
+  return galat?{galat}:{isi};
+}
+/* Gabungkan ke rows (isian yang sama ditimpa, yang baru ditambahkan di akhir kelompok p). -> {rows, baru, ubah} atau {galat} */
+function kmTerapkanTempel(rows,p,isi){
+  const hasil=rows.map(r=>({n:r.n,v:r.v})),idx=new Map(),grup=new Set();
+  const catat=n=>{const r=n.split('.');for(let i=1;i<r.length;i++)grup.add(r.slice(0,i).join('.'))};
+  hasil.forEach(r=>{if(r.n){idx.set(r.n,r);catat(r.n)}});
+  const tambahan=[];let ubah=0;
+  for(const[n,v]of isi){
+    const r=n.split('.');
+    if(grup.has(n))return{galat:`"${n}" adalah kelompok, tidak bisa diisi satu nilai.`};
+    for(let i=1;i<r.length;i++){const q=r.slice(0,i).join('.');if(idx.has(q))return{galat:`"${q}" sudah berupa nilai, jadi tidak bisa berisi "${n}".`}}
+    const lama=idx.get(n);
+    if(lama){if(lama.v!==v){lama.v=v;ubah++}}else{const x={n,v};idx.set(n,x);tambahan.push(x);catat(n)}
+  }
+  let pos=-1;hasil.forEach((x,i)=>{if(x.n.startsWith(p+'.'))pos=i});
+  const out=pos<0?hasil.concat(tambahan):hasil.slice(0,pos+1).concat(tambahan,hasil.slice(pos+1));
+  return{rows:out,baru:tambahan.length,ubah};
+}

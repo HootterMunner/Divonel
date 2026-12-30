@@ -17,7 +17,7 @@ function ideStatusHTML(s,A){
     ok=ideTersambungF(s,f);const md=mode(f),n=s.passages.filter(p=>terhubung(f,p)).length;
     teks=md==='tiap'?'Otomatis di semua bagian':md==='bersama'?'Fungsi bersama':ok?`Dipakai ${n} bagian`:'Belum tersambung';
   }else if(A.t==='a'&&A.id){
-    const n=ideAsetDipakai(s,A.id).length;ok=n>0;teks=ok?`Dipakai ${n} bagian`:'Belum dipakai';
+    const n=ideAsetDipakai(s,A.id).length;ok=ideTersambungA(s,A.id);teks=n?`Dipakai ${n} bagian`:ok?'Dipakai':'Belum dipakai';
   }else return '';
   return `<span class="ide-st ${ok?'ok':'no'}" id="ide-st" title="${esc(teks)}">${ok?'●':'⚠️'} <span class="lbl">${esc(teks)}</span></span>`;
 }
@@ -30,7 +30,8 @@ function ideHeaderHTML(s,A){
   else if(A.t==='a'){judul=A.id||'Aset baru';ro=true}
   else if(A.t==='k'){judul=A.id;ro=true}
   const ikon=A.t==='p'?'📄':A.t==='f'?'&lt;/&gt;':A.t==='k'?'🗂':'🖼';
-  return `<div class="ide-head"><span style="font-size:18px">${ikon}</span><input class="ti" id="ide-ti" value="${esc(judul)}" ${ro?'readonly':''} aria-label="Judul berkas" data-tanpa-live autocomplete="off" spellcheck="false">${ideStatusHTML(s,A)}</div>`;
+  const uji=A.t==='p'?`<button type="button" class="sm ide-uji-btn" data-a="ide-uji" data-id="${A.id}" title="Main langsung dari bagian ini" aria-label="Uji dari bagian ini">▶ Uji<span class="lbl"> dari sini</span></button>`:'';
+  return `<div class="ide-head"><span style="font-size:18px">${ikon}</span><input class="ti" id="ide-ti" value="${esc(judul)}" ${ro?'readonly':''} aria-label="Judul berkas" data-tanpa-live autocomplete="off" spellcheck="false">${ideStatusHTML(s,A)}${uji}</div>`;
 }
 
 function ideTabsHTML(A){
@@ -72,7 +73,7 @@ function ideEditorRender(){
   if(A.t==='p'){
     if(ideTab==='teks')ideTeksPasang(s,P(s,A.id));
     else if(ideTab==='kode')ideKodePPasang(s,P(s,A.id));
-    else{ideGambarPasang(s,P(s,A.id));ideSuaraPasang(s,P(s,A.id))}
+    else{ideGambarPasang(s,P(s,A.id));ideAdeganPasang(s,P(s,A.id));ideSuaraPasang(s,P(s,A.id))}
   }else if(A.t==='f'){
     if(ideTab==='kode')ideKodeFPasang(s,ideAdaSkrip(s,A.id));
   }else if(A.t==='a')ideAsetPasang(s,A);
@@ -104,5 +105,6 @@ async function ideKirimPlay(){
   const f=document.getElementById('play-iframe'),s=S();if(!f||!f.contentWindow||!s)return;
   let data=s;
   if(s.aset&&Object.keys(s.aset).length){inlineJanji.delete(s.id);await inlineSiap(s.id);if(S()!==s)return;data=denganInline(s)}
+  data=ideUjiData(s,data);ideUjiBar();ideGalatPlay(data);
   f.contentWindow.postMessage({type:'LOAD_STORY',data},'*');
 }

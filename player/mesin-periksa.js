@@ -122,6 +122,9 @@ function periksaEfek(daftar, lapor, adaScene = null, d = 0) {
       else if (adaScene && !adaScene(e.pergi)) l(`scene tujuan "${e.pergi}" tidak ada`);
     } else if (e.item !== undefined || e.buang !== undefined) {
       periksaEkspresi(e.item !== undefined ? e.item : e.buang, l);
+    } else if (e.kabar !== undefined) {
+      if (typeof e.kabar !== "string" || !e.kabar.trim()) l("'kabar' harus teks pemberitahuan");
+      if (e.judul !== undefined && typeof e.judul !== "string") l("'judul' pemberitahuan harus teks");
     } else if (e.pancar !== undefined) {
       if (typeof e.pancar !== "string" || !e.pancar.trim()) l("'pancar' harus nama peristiwa (teks)");
     } else if (e.tunggu !== undefined) {

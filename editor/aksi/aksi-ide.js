@@ -27,6 +27,7 @@ function ideBaru(s,jenis,di){
 
 function aksiIde(a,id,el,s){
   if(!a||!(a.startsWith('ide-')||a==='fmt'||a==='bantuan'||a==='laci'||a==='laci-tutup'||a==='pref'||a==='ep'||a==='es'||a==='np'||a==='mnp'))return undefined;
+  if(a.startsWith('ide-lv-')){lvAksi(a.slice(7),id);return false}
   const A=ideAktif,k=el&&el.dataset?el.dataset.k:null;
   const P1=()=>(s&&A&&A.t==='p')?P(s,A.id):null;
   switch(a){
@@ -48,8 +49,9 @@ function aksiIde(a,id,el,s){
     case 'ide-baru-menu':
       ideDdBuka('baru',`<button data-a="ide-baru" data-id="bab">📁 Bab baru</button><button data-a="ide-baru" data-id="cerita">📄 Passage cerita</button><button data-a="ide-baru" data-id="kode">&lt;/&gt; Passage kode</button><button data-a="ide-baru" data-id="kumpulan">🗂 Kumpulan</button><button data-a="ide-baru" data-id="aset">🖼 Aset</button><hr><button data-a="ide-layar">🖥 Layar (menu, simpan…)</button>`,el);
       return false;
-    case 'ide-layar':ideLayar(s);return false;
+    case 'ide-layar':lvBuka(s);return false;
     case 'ide-layar-salin':ideLayarSalin();return false;
+    case 'ide-layar-baris':{const t=document.getElementById('ly-ed-teks');if(t)galatPilihBaris(t,+id-1);return false}
     case 'ide-baru':ideBaru(s,id);return false;
     case 'np':ideBaru(s,'cerita',id||'');return false;
     case 'mnp':{ /* dari Peta: bagian baru di tengah kanvas */
@@ -68,7 +70,21 @@ function aksiIde(a,id,el,s){
       return false;
     }
 
+    case 'ide-tautkan':ideTautSemua();return false;
+    case 'ide-akhir':{const p=P(s,id);if(!p)return false;ideTagTambah(p,'akhir');toast('“'+p.title+'” ditandai akhir cerita');return true}
+    case 'ide-peta-sambung':{
+      const a=P(s,id);if(!a)return false;
+      one('Bagian baru dari “'+esc(a.title)+'”','',v=>{const h=alurTautkan(s,a,{teks:v,judul:v});if((h.q.chapter||null)===mapPath)sel=h.q.id;toast(alurPesanTaut([h]));requestAnimationFrame(()=>petaTampakkan(h.q))});
+      return false;
+    }
+    case 'ide-uji':{if(!P(s,id))return false;ideUji=id;idePanel=true;idePanelTab='play';idePanelTerapkan();ideTopbarSegar();simpanUI();return false}
+    case 'ide-uji-awal':ideUji=null;ideUjiBar();ideKirimPlay();return false;
+
     /* ── pilihan ── */
+    case 'ide-fm':{const p=P1();if(!p)return false;fmBuka(s,p,id);return false}
+    case 'ide-fm-sisip':fmSisipContoh(id);return false;
+    case 'ide-lompat':{let di=null;try{di=JSON.parse(el.dataset.di)}catch(e){}if(di)galatLompat(di);return false}
+    case 'ide-galat-baris':{const t=document.querySelector('#ide-ke textarea.ke-t');if(t)galatPilihBaris(t,galatBaris(t.value,el.dataset.pesan||''));return false}
     case 'ide-pil-tambah':{const p=P1();if(!p)return false;p.choices.push({id:uid(),text:'',to:null});save();idePilSegar();ideSegar();const t=document.querySelectorAll('.pil-t');if(t.length)t[t.length-1].focus();return false}
     case 'ide-pil-hapus':{const p=P1();if(!p)return false;p.choices.splice(+id,1);save();idePilSegar();ideSegar();return false}
     case 'ide-pil-tujuan':{
@@ -84,7 +100,7 @@ function aksiIde(a,id,el,s){
     }
     case 'ide-pil-baru':{
       const p=P1(),c=p&&p.choices[+id];if(!c)return false;
-      const q=ideBagianBaru(s,String(c.text||'').trim()||'Bagian baru',p.chapter||null);
+      const q=ideBagianBaru(s,String(c.text||'').trim()||'Bagian baru',p.chapter||null,null,{tanpaSambung:true});
       c.to=q.id;if(!String(c.text||'').trim())c.text=q.title;
       save();idePilSegar();ideSegar();toast('Bagian "'+q.title+'" dibuat');return false;
     }
@@ -96,7 +112,9 @@ function aksiIde(a,id,el,s){
     case 'ide-tag-add':ideTagTambahDariInput();return false;
     case 'ide-tag-del':{const o=ideObjAktif();if(!o)return false;ideTagHapus(o,id);save();ideTagWarnaPasang();ideSegar({sidebar:true});return false}
     case 'ide-warna':{const o=ideObjAktif();if(!o)return false;if(id)o.warna=id;else delete o.warna;save();ideTagWarnaPasang();ideSegar();return false}
-    case 'ide-sua':{const p=P1();if(!p)return false;if(id)p.suara=id;else delete p.suara;save();ideSuaraPasang(s,p);ideSegar();return false}
+    case 'ide-sua':case 'ide-bny':case 'ide-ucp':{const p=P1();if(!p)return false;const k=IDE_SUARA.find(x=>x[0]===a)[1];if(id)p[k]=id;else delete p[k];save();ideSuaraPasang(s,p);ideSegar();return false}
+    case 'ide-komik-panel':ideKomikPanelPilih(s);return false;
+    case 'ide-komik-pilih':ideKomikPanelTambah(s,P1(),id);return false;
     case 'ide-gbr':{const p=P1();if(!p)return false;if(id)p.gambar=id;else delete p.gambar;save();ideGambarPasang(s,p);ideSegar();return false}
     case 'ide-hapus':{
       if(!A)return false;
@@ -114,6 +132,7 @@ function aksiIde(a,id,el,s){
 
     /* ── panel kanan, sidebar ── */
     case 'ide-panel':
+      if(id==='play')ideUji=null; /* tombol Play biasa selalu memainkan dari awal */
       if(idePanel&&idePanelTab===id)idePanel=false;else{idePanel=true;idePanelTab=id}
       idePanelTerapkan();ideTopbarSegar();simpanUI();return false;
     case 'ide-ptab':idePanelTab=id;idePanelTerapkan();ideTopbarSegar();simpanUI();return false;

@@ -31,7 +31,8 @@ function ideModeHTML(s,p){
     `<label for="ide-p-ori">Orientasi</label>`+pilih('ide-p-ori',IDE_ORIENTASI,p.orientasi,'Ikut bawaan: '+nama(IDE_ORIENTASI,warisOr));
   if(bab)h+=`<label for="ide-b-mode">Bawaan bab "${esc(bab.title)}": mode</label>`+pilih('ide-b-mode',IDE_MODE,bab.mode,'Tidak diatur')+
     `<label for="ide-b-ori">Bawaan bab "${esc(bab.title)}": orientasi</label>`+pilih('ide-b-ori',IDE_ORIENTASI,bab.orientasi,'Tidak diatur');
-  if(modeBagian(s,p)==='vn')h+=`<p class="ide-hint">Visual novel: tiap baris teks jadi satu kotak dialog; "Nama: ucapan" memberi papan nama. Latar = Gambar latar. Gambar orang: tulis di skrip, mis. <code>panggung.kiri = "nama_aset"</code> (juga tengah, kanan; kosongkan dengan "").</p>`;
+  if(modeBagian(s,p)==='vn')h+=`<p class="ide-hint">Visual novel: tiap baris teks jadi satu kotak dialog; "Nama: ucapan" memberi papan nama. Latar dan gambar orang: pilih di Properti adegan di bawah.</p>`;
+  if(modeBagian(s,p)==='komik')h+=`<p class="ide-hint">Komik: buka tab Teks/Cerita lalu ketuk "+ Panel komik".</p>`;
   return h;
 }
 function ideSimpanMode(o,kunci,v){if(v)o[kunci]=v;else delete o[kunci]}
@@ -44,10 +45,12 @@ function idePropHTML(s,t,o){
   let h='';
   if(t==='p'){
     h+=`<div class="ide-sec"><span>Umum</span></div><label for="ide-p-bab">Bab</label><select id="ide-p-bab">${cOpts(s,o.chapter)}</select>`+
-      cek('ide-p-start','★ Bagian awal cerita',o.start)+(o.start?cek('ide-p-menu','Tampilkan menu utama sebelum cerita dimulai',s.menuUtama===true):'')+cek('ide-p-fav','☆ Favorit',o.fav)+
+      cek('ide-p-start','★ Bagian awal cerita',o.start)+(o.start?cek('ide-p-menu','Menu utama saat game dibuka',s.menuUtama!==false)+`<label for="ide-p-anggaran">Anggaran aset per bagian (KB)</label><input id="ide-p-anggaran" type="number" min="100" step="100" inputmode="numeric" data-tanpa-live value="${Number(s.anggaranAdegan)>0?Number(s.anggaranAdegan):2048}"><label for="ide-p-total">Anggaran aset total (MB)</label><input id="ide-p-total" type="number" min="1" inputmode="numeric" data-tanpa-live value="${Number(s.anggaranTotal)>0?Number(s.anggaranTotal):40}">`:'')+cek('ide-p-fav','☆ Favorit',o.fav)+
       `<div id="ide-mode">${ideModeHTML(s,o)}</div>`+
-      `<div class="ide-sec"><span>Gambar latar</span></div><div id="ide-gbr"></div>`+
-      `<div class="ide-sec"><span>Suara latar</span></div><div id="ide-sua"></div>`;
+      `<div class="ide-sec"><span>Properti adegan</span></div><label>Latar</label><div id="ide-gbr"></div><div id="ide-adg"></div>`+
+      `<div class="ide-sec"><span>Suara latar (musik)</span></div><div id="ide-sua"></div>`+
+      `<div class="ide-sec"><span>Efek suara (sekali)</span></div><div id="ide-bny"></div>`+
+      `<div class="ide-sec"><span>Suara ucapan (sekali)</span></div><div id="ide-ucp"></div>`;
   }else{
     const md=mode(o);
     h+=`<div class="ide-sec"><span>Umum</span></div><label for="ide-f-fol">Folder</label><select id="ide-f-fol">${fOpts(s,o.folder)}</select>`+
@@ -70,12 +73,16 @@ function ideGambarPasang(s,p){
 }
 
 /* Suara latar: pilih satu aset audio (berulang terus selama bagian ini tampil; berpindah ke bagian tanpa suara = berhenti). */
+const IDE_SUARA=[['ide-sua','suara'],['ide-bny','bunyi'],['ide-ucp','ucapan']];
 function ideSuaraPasang(s,p){
-  const h=document.getElementById('ide-sua');if(!h||!p)return;
+  if(!p)return;
   const ids=Object.keys(daftarAset(s)).filter(id=>String((entriCerita(s,id)||{}).tipe||'').startsWith('audio/'));
-  if(!ids.length){h.innerHTML=`<p class="ide-hint">Belum ada aset audio. Tambahkan lewat + Baru → Aset.</p>`;return}
-  h.innerHTML=`<div class="ide-chips"><button type="button" class="skr-chip${p.suara?'':' on'}" data-a="ide-sua" data-id="">Tanpa suara</button>`+
-    ids.map(id=>`<button type="button" class="skr-chip${p.suara===id?' on':''}" data-a="ide-sua" data-id="${esc(id)}">🔊 ${esc(id)}</button>`).join('')+`</div>`;
+  for(const[el,k]of IDE_SUARA){
+    const h=document.getElementById(el);if(!h)continue;
+    if(!ids.length){h.innerHTML=`<p class="ide-hint">Belum ada aset audio. Tambahkan lewat + Baru → Aset.</p>`;continue}
+    h.innerHTML=`<div class="ide-chips"><button type="button" class="skr-chip${p[k]?'':' on'}" data-a="${el}" data-id="">Tanpa suara</button>`+
+      ids.map(id=>`<button type="button" class="skr-chip${p[k]===id?' on':''}" data-a="${el}" data-id="${esc(id)}">🔊 ${esc(id)}</button>`).join('')+`</div>`;
+  }
 }
 
 /* ── Pendengar (delegasi) ── */
@@ -86,7 +93,9 @@ document.addEventListener('change',e=>{
     if(t.id==='ide-p-bab'){const nc=t.value||null,moved=nc!==(p.chapter||null);p.chapter=nc;if(moved&&nc)joinChain(s,p);if(nc)ideBuka.add(nc);ideBukaSimpan();const h=document.getElementById('ide-mode');if(h)h.innerHTML=ideModeHTML(s,p)}
     else if(t.id==='ide-p-start'){if(t.checked)s.passages.forEach(x=>x.start=x.id===p.id);else{p.start=false;if(!s.passages.some(x=>x.start))p.start=true,t.checked=true}}
     else if(t.id==='ide-p-fav'){if(t.checked)p.fav=true;else delete p.fav}
-    else if(t.id==='ide-p-menu'){if(t.checked)s.menuUtama=true;else delete s.menuUtama}
+    else if(t.id==='ide-p-anggaran'){const n=Math.round(+t.value);if(n>0&&n!==2048)s.anggaranAdegan=n;else delete s.anggaranAdegan}
+    else if(t.id==='ide-p-total'){const n=Math.round(+t.value);if(n>0&&n!==40)s.anggaranTotal=n;else delete s.anggaranTotal}
+    else if(t.id==='ide-p-menu'){if(t.checked)delete s.menuUtama;else s.menuUtama=false}
     else if(t.id==='ide-p-mode'||t.id==='ide-p-ori'){ideSimpanMode(p,t.id==='ide-p-mode'?'mode':'orientasi',t.value);ideModeSegar(s,p);return}
     else if(t.id==='ide-b-mode'||t.id==='ide-b-ori'){const b=(s.chapters||[]).find(c=>c.id===p.chapter);if(b)ideSimpanMode(b,t.id==='ide-b-mode'?'mode':'orientasi',t.value);ideModeSegar(s,p);return}
     else return;

@@ -3,11 +3,12 @@
    Ikon: aset gambar berjenis "ikon"; bila belum ada, dibuatkan ikon sementara (warna + huruf awal judul). Hanya editor. */
 const paketSetel=s=>{const p=(s&&s.paket)||{};return{layarPenuh:p.layarPenuh!==false,orientasi:['miring','tegak'].includes(p.orientasi)?p.orientasi:'bebas',warna:/^#[0-9a-f]{6}$/i.test(p.warna||'')?p.warna:'#111111'}};
 function paketManifest(s){
-  const p=paketSetel(s),ikon=n=>({src:`icon-${n}.png`,sizes:`${n}x${n}`,type:'image/png',purpose:'any'});
+  const p=paketSetel(s),ikon=(n,m)=>({src:`icon-${m?'maskable-':''}${n}.png`,sizes:`${n}x${n}`,type:'image/png',purpose:m?'maskable':'any'});
   return{name:s.title,short_name:String(s.title).slice(0,12),start_url:'./index.html',scope:'./',display:p.layarPenuh?'fullscreen':'standalone',
-    orientation:{bebas:'any',miring:'landscape',tegak:'portrait'}[p.orientasi],background_color:p.warna,theme_color:p.warna,icons:[ikon(192),ikon(512)]};
+    orientation:{bebas:'any',miring:'landscape',tegak:'portrait'}[p.orientasi],background_color:p.warna,theme_color:p.warna,icons:[ikon(192),ikon(512),ikon(192,true),ikon(512,true)]};
 }
-async function paketIkon(s,n){
+/* maskable = ikon yang boleh dipotong bundar/kotak membulat oleh Android: latar penuh, isi diperkecil ke area aman (lingkaran 80%). */
+async function paketIkon(s,n,maskable){
   const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),warna=paketSetel(s).warna;
   g.fillStyle=warna;g.fillRect(0,0,n,n);
   let gambar=null;
@@ -16,14 +17,14 @@ async function paketIkon(s,n){
     const r=await asetGet(s.id,id).catch(()=>null);if(!r||!(r.blob instanceof Blob))continue;
     try{gambar=await createImageBitmap(r.blob)}catch(e){}if(gambar)break;
   }
-  if(gambar){const k=Math.min(n/gambar.width,n/gambar.height),w=gambar.width*k,h=gambar.height*k;g.drawImage(gambar,(n-w)/2,(n-h)/2,w,h)}
+  if(gambar){const k=Math.min(n/gambar.width,n/gambar.height)*(maskable?.56:1),w=gambar.width*k,h=gambar.height*k;g.drawImage(gambar,(n-w)/2,(n-h)/2,w,h)}
   else{const terang=parseInt(warna.slice(1,3),16)*.3+parseInt(warna.slice(3,5),16)*.6+parseInt(warna.slice(5,7),16)*.1>150;
-    g.fillStyle=terang?'#111':'#fff';g.font=`bold ${n/2}px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText((Array.from(String(s.title).trim())[0]||'?').toUpperCase(),n/2,n/2+n*.03)}
+    g.fillStyle=terang?'#111':'#fff';g.font=`bold ${maskable?n*.4:n/2}px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText((Array.from(String(s.title).trim())[0]||'?').toUpperCase(),n/2,n/2+n*.03)}
   const b=await new Promise(ok=>c.toBlob(ok,'image/png'));return new Uint8Array(await b.arrayBuffer());
 }
 const paketReadme=s=>`# ${s.title}
 
-Isi paket: index.html (game mandiri, bisa dibuka langsung), manifest.webmanifest, icon-192.png, icon-512.png.
+Isi paket: index.html (game, bisa dibuka langsung; gambar dan suaranya ada di folder aset/ dan dimuat saat dibutuhkan), manifest.webmanifest, icon-192.png, icon-512.png, icon-maskable-192.png, icon-maskable-512.png (versi aman dipotong untuk ikon Android).
 
 ## Bermain di browser (itch.io)
 Unggah berkas ZIP ini apa adanya, pilih jenis proyek HTML, lalu centang agar dimainkan di browser.
@@ -39,7 +40,7 @@ Butuh Node.js dan Android Studio. Di folder kosong:
     npx cap sync
     npx cap open android
 
-Orientasi dan layar penuh di aplikasi Android diatur di proyek Android (AndroidManifest.xml dan tema); manifest.webmanifest tidak dibaca Capacitor.
+Orientasi dan layar penuh di aplikasi Android diatur di proyek Android (AndroidManifest.xml dan tema); manifest.webmanifest tidak dibaca Capacitor.${{miring:' Game ini diatur MIRING: tambahkan android:screenOrientation="sensorLandscape" pada <activity> di AndroidManifest.xml.',tegak:' Game ini diatur TEGAK: tambahkan android:screenOrientation="sensorPortrait" pada <activity> di AndroidManifest.xml.',bebas:''}[paketSetel(s).orientasi]}
 
 ## Membuat APK dengan layanan pembuat APK (mis. PWABuilder)
 Taruh isi paket di hosting HTTPS, lalu masukkan alamatnya ke layanan tersebut. Layanan itu membaca manifest.webmanifest (nama, warna, orientasi, ikon).
@@ -64,9 +65,11 @@ function buatZip(berkas){
 async function siapkanPaket(id){
   const x=db.stories.find(v=>v.id===id);if(!x)return null;
   const nama=(x.title||'cerita').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'cerita';
-  inlineJanji.delete(id);await inlineSiap(id);
-  const html=(await bangunGame(denganInline(x))).replace('<title>',()=>`<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="${paketSetel(x).warna}">\n<title>`);
-  return{nama:nama+'-paket.zip',zip:buatZip([['index.html',html],['manifest.webmanifest',JSON.stringify(paketManifest(x),null,1)],['icon-192.png',await paketIkon(x,192)],['icon-512.png',await paketIkon(x,512)],['README.md',paketReadme(x)]])};
+  /* Di paket, aset menjadi berkas terpisah di aset/: game hanya memuatnya saat bagiannya tampil. */
+  const y=ceritaEkspor(x),data={},berkas=[];
+  for(const[g,r]of Object.entries(await kumpulBlob(y))){const eks=EKS_ASET[r.tipe];if(!eks)continue;data[g]='aset/'+g+eks;berkas.push([data[g],new Uint8Array(await r.blob.arrayBuffer())])}
+  const html=(await bangunGame(pasangData(y,data))).replace('<title>',()=>`<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="${paketSetel(x).warna}">\n<title>`);
+  return{nama:nama+'-paket.zip',zip:buatZip([['index.html',html],['manifest.webmanifest',JSON.stringify(paketManifest(x),null,1)],['icon-192.png',await paketIkon(x,192)],['icon-512.png',await paketIkon(x,512)],['icon-maskable-192.png',await paketIkon(x,192,true)],['icon-maskable-512.png',await paketIkon(x,512,true)],['README.md',paketReadme(x)],...berkas])};
 }
 async function unduhPaket(id){
   try{

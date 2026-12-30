@@ -5,7 +5,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]');if(!el)return;
   const a=el.dataset.a,id=el.dataset.id,s=S();
   const r=aksiPlay(a,id,el);if(r!==undefined){if(r)render();return}
-  for(const modul of [aksiIde,aksiNav,aksiPeta,aksiBagian,aksiSkrip,aksiCerita,aksiAkun]){
+  for(const modul of [aksiDesktop,aksiIde,aksiNav,aksiPeta,aksiBagian,aksiSkrip,aksiCerita,aksiAkun]){
     const h=modul(a,id,el,s);
     if(h===undefined)continue;          // bukan aksi modul ini
     if(h==='stop')return;               // sudah selesai, tanpa render
@@ -19,6 +19,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   if(e.target.id!=='ff')return;const f=e.target.files&&e.target.files[0];if(!f)return;
+  if(/\.zip$/i.test(f.name)||f.type==='application/zip'){proyekImporZip(f);return}
   if(f.size>5e6){warn('Berkas terlalu besar (maksimal 5 MB).');return}
   f.text().then(t=>{const a=$('f1');if(a)a.value=t}).catch(()=>warn('Berkas tidak bisa dibaca. Coba tempel isinya langsung.'));
 });

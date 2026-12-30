@@ -1,28 +1,43 @@
 /* ═══ editor/cari-cloud.js — dialogCari, login & cloud dialog — pecahan tampilan.js ═══ */
-/* ╔═══ AWAL FUNGSI dialogCari (dengan riwayat) ═══╗
-   Kosong → 4 terakhir dibuka + 4 terakhir dicari.
-   Ketik  → hasil cari (perilaku lama).
+/* ╔═══ AWAL FUNGSI dialogCari (dengan riwayat dan saringan) ═══╗
+   Kosong tanpa saringan → 4 terakhir dibuka + 4 terakhir dicari.
+   Ketik atau saring bab/masalah → daftar bagian yang cocok.
+   o.jenis = saringan masalah awal (tombol "⚠ Alur" di Peta).
    ═══════════════════════════════════════════════ */
-function dialogCari(s){
+const CARI_MAKS=100;
+function dialogCari(s,o){
   if(!s) return;
+  o=o||{};
   recentLoad(s.id);
+  const jenis=[['','Semua bagian'],['ada','Ada masalah'],['putus','Tautan putus'],['lepas','Tak terjangkau'],['buntu','Jalan buntu']];
   dlg(`<h2>Cari bagian</h2>
     <input id="cfind" placeholder="Ketik judul bagian…" autocomplete="off" spellcheck="false">
-    <div id="cres" class="cres"></div>
+    <div class="cfil">${s.chapters.length?`<select id="cbab" aria-label="Saring bab"><option value="*">Semua bab</option>${cOpts(s,null)}</select>`:''}<select id="cjenis" aria-label="Saring masalah">${jenis.map(([v,l])=>`<option value="${v}"${o.jenis===v?' selected':''}>${l}</option>`).join('')}</select></div>
+    <div id="cres" class="cres" tabindex="-1"${o.jenis?' autofocus':''}></div>
     <div class="row" style="justify-content:flex-end"><button data-a="dx">Tutup</button></div>`, null);
-  const inp = $('cfind'), res = $('cres');
+  const inp = $('cfind'), res = $('cres'), fbab = $('cbab'), fj = $('cjenis');
   if(!inp || !res) return;
 
-  const item = (p, tag) => {
-    const c = s.chapters.find(x => x.id === p.chapter);
-    return `<div class="cres-item" data-a="teleport" data-id="${p.id}"><b>${esc(p.title)}</b><span class="sub">${c?esc(c.title):'tanpa bab'}${tag?' · '+tag:''}</span></div>`;
+  const item = (p, tag, al) => {
+    const c = s.chapters.find(x => x.id === p.chapter), jn = alurJenis(al, p.id), rinci = al.putus.get(p.id);
+    const isi = `<div class="cres-item" data-a="teleport" data-id="${p.id}"><b>${esc(p.title)}</b><span class="sub">${c?esc(c.title):'tanpa bab'}${tag?' · '+tag:''}${jn.map(k=>` <em class="al-cap al-l-${k}">${ALUR_LABEL[k]}</em>`).join('')}</span>${rinci?`<small class="al-rinci">${rinci.map(esc).join('<br>')}</small>`:''}</div>`;
+    return alurBisaAkhir(al, p.id) && fj.value ? `<div class="cres-baris">${isi}<button type="button" class="sm" data-akhir="${p.id}" aria-label="Tandai ${esc(p.title)} sebagai akhir cerita">✓ Memang akhir</button></div>` : isi;
   };
+  const kosong = t => `<p class="sub" style="padding:12px;margin:0">${t}</p>`;
   const renderRes = () => {
-    const q = inp.value.trim().toLowerCase();
-    if(q){
-      const list = s.passages.filter(p => p.title.toLowerCase().includes(q)).slice(0, 40);
-      if(!list.length){ res.innerHTML = '<p class="sub" style="padding:12px;margin:0">Tidak ada hasil.</p>'; return; }
-      res.innerHTML = list.map(p => item(p, '')).join('');
+    const al = alurCerita(s), q = inp.value.trim().toLowerCase(), bab = fbab ? fbab.value : '*', jn = fj.value;
+    if(q || bab !== '*' || jn){
+      const dalam = bab && bab !== '*' ? turunanFolder(s.chapters, bab) : null;
+      const list = s.passages.filter(p => (!q || p.title.toLowerCase().includes(q)) &&
+        (bab === '*' || (dalam ? dalam.has(p.chapter) : !p.chapter)) &&
+        (!jn || (jn === 'ada' ? alurJenis(al, p.id).length > 0 : al[jn].has(p.id))));
+      let h = `<div class="cres-head">${list.length} bagian</div>`;
+      if(jn && al.ragu) h += kosong('Cerita memakai JavaScript: tanda "tak terjangkau" bisa keliru.');
+      if(jn && list.some(p => alurBisaAkhir(al, p.id))) h += kosong('Kalau memang akhir cerita, ketuk "✓ Memang akhir" (menambah tag #akhir).');
+      if(!list.length) h += kosong(jn ? 'Tidak ada yang bermasalah di sini.' : 'Tidak ada hasil.');
+      h += list.slice(0, CARI_MAKS).map(p => item(p, '', al)).join('');
+      if(list.length > CARI_MAKS) h += kosong(`… ${list.length - CARI_MAKS} bagian lagi. Persempit pencarian.`);
+      res.innerHTML = h;
       return;
     }
     const inter  = recentClean(s, recentCache.interacted).slice(0, 4);
@@ -30,17 +45,25 @@ function dialogCari(s){
     let h = '';
     if(inter.length){
       h += `<div class="cres-head">Terakhir dibuka</div>`;
-      h += inter.map(id => { const p = s.passages.find(x => x.id === id); return p ? item(p, '') : ''; }).join('');
+      h += inter.map(id => { const p = s.passages.find(x => x.id === id); return p ? item(p, '', al) : ''; }).join('');
     }
     if(search.length){
       h += `<div class="cres-head">Terakhir dicari</div>`;
-      h += search.map(id => { const p = s.passages.find(x => x.id === id); return p ? item(p, 'dicari') : ''; }).join('');
+      h += search.map(id => { const p = s.passages.find(x => x.id === id); return p ? item(p, 'dicari', al) : ''; }).join('');
     }
-    if(!h) h = '<p class="sub" style="padding:12px;margin:0">Belum ada riwayat. Ketik judul bagian untuk mencari.</p>';
+    if(!h) h = kosong('Belum ada riwayat. Ketik judul bagian, atau pilih saringan di atas.');
     res.innerHTML = h;
   };
   inp.addEventListener('input', renderRes);
-  inp.focus();
+  fj.addEventListener('change', renderRes);
+  if(fbab) fbab.addEventListener('change', renderRes);
+  res.addEventListener('click', e => {
+    const b = e.target.closest('[data-akhir]'); if(!b) return;
+    const p = P(s, b.dataset.akhir); if(!p) return;
+    ideTagTambah(p, 'akhir'); save(); renderRes();
+    if(docView === 'map') drawMap();
+  });
+  (o.jenis ? res : inp).focus(); /* dibuka dari "⚠ Alur": fokus ke daftar, agar papan ketik HP tidak menutupinya */
   renderRes();
 }
 /* ╚═══ AKHIR FUNGSI dialogCari ═══╝ */
@@ -145,7 +168,7 @@ function cloudListDlg(){
     h += '</div><div class="row" style="justify-content:flex-end;margin-top:16px"><button data-a="dx">Tutup</button></div>';
     dlg(h, null);
   }).catch(e => {
-    dlg(`<h2>Daftar Cerita Cloud</h2><p class="err">${esc(e.message)}</p><div class="row" style="justify-content:flex-end;margin-top:16px"><button data-a="dx">Tutup</button></div>`, null);
+    dlg(`<h2>Daftar Cerita Cloud</h2><p class="err">${esc(galatAwan(e))}</p><div class="row" style="justify-content:flex-end;margin-top:16px"><button data-a="dx">Tutup</button></div>`, null);
   });
 }
 /* ╚═══ AKHIR FUNGSI cloudListDlg ═══╝ */

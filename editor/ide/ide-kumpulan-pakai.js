@@ -9,6 +9,8 @@ const KM_TEMPLAT=[
   {id:'teks',label:'Satu isian teks (teks)',isi:{teks:'""'}},
   {id:'angka-ket',label:'Angka dan keterangan',isi:{angka:'0',keterangan:'""'}},
   {id:'tiga',label:'Tiga angka (a, b, c)',isi:{a:'0',b:'0',c:'0'}},
+  /* anggota tetap: nama kumpulan "tingkat" dibaca dialog Ekspor (ekspor sebagian per tingkat) */
+  {id:'tingkat',label:'Tingkat kesulitan (mudah, sedang, sulit)',nama:'tingkat',isi:{label:'""',pengali:'1'},anggota:{mudah:{label:'"Mudah"',pengali:'0.7'},sedang:{label:'"Sedang"'},sulit:{label:'"Sulit"',pengali:'1.5'}}},
 ];
 
 function kmBaru(s){
@@ -18,11 +20,13 @@ function kmBaru(s){
     const e=kmNamaBaru(v);if(e)return kmGagal(e);
     const rows=kmRows(s);if(kmAda(rows,v))return kmGagal('Nama "'+v+'" sudah dipakai di Nilai awal.');
     const t=KM_TEMPLAT.find(x=>x.id===$('f2').value)||KM_TEMPLAT[0];
-    Object.entries(t.isi).forEach(([k,val])=>kmSet(rows,v+'.a.'+k,val));
+    Object.entries(t.anggota||{a:{}}).forEach(([nm,beda])=>Object.entries(t.isi).forEach(([k,val])=>kmSet(rows,v+'.'+nm+'.'+k,beda[k]??val)));
     const g=kmCommit(s,rows,false);if(g)return kmGagal(g);
+    if(t.id==='tingkat'&&v==='tingkat'&&!kmAda(rows,'kesulitan')){kmSet(rows,'kesulitan','"sedang"');kmSimpan(s,rows)}
     ideBuka.add(IDE_ROOT_KM);ideBukaSimpan();
     if(dariPeta){sel='km:'+v;docView='map'}else ideBukaBerkas('k',v,'isi');
   });
+  const pilihT=$('f2');if(pilihT)pilihT.addEventListener('change',()=>{const t=KM_TEMPLAT.find(x=>x.id===pilihT.value),f=$('f1');if(t&&t.nama&&f&&!f.value.trim())f.value=t.nama});
 }
 
 /* ── Kolom yang terakhir difokuskan (tujuan sisipan) ── */

@@ -4,22 +4,32 @@
 /* Ekspor HTML satu file: gambar latar yang dipakai disalin sebagai data URI ke salinan cerita (hanya untuk .html; .json dan bangunGame tidak berubah). */
 const inlineJanji=new Map(),inlineCache=new Map();
 const keDataUrl=b=>new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(String(f.result));f.onerror=()=>ok('');f.readAsDataURL(b)});
+/* Aset yang dipakai cerita: latar/suara bagian, panel komik, dan id yang disebut dalam teks bertanda kutip di Nilai awal, skrip, efek pilihan, atau layar (mis. figur panggung VN). */
+function asetDipakai(x){
+  const teks=JSON.stringify([x.awal,x.layar,(x.files||[]).map(f=>f.code),x.passages.map(p=>[p.masuk,(p.choices||[]).map(c=>c.efek)])]);
+  const disebut=Object.keys(daftarAset(x)).filter(g=>[`\\"${g}\\"`,`"${g}"`,`'${g}'`].some(q=>teks.includes(q)));
+  const panel=x.passages.flatMap(p=>[...String(p.content||'').matchAll(/^[ \t]*\[panel:\s*([\w.-]+)\s*\][ \t]*$/gim)].map(m=>m[1])).filter(g=>entriCerita(x,g));
+  return[...new Set([...x.passages.flatMap(p=>[p.gambar,p.suara,p.bunyi,p.ucapan]).filter(g=>typeof g==='string'&&entriCerita(x,g)),...disebut,...panel])];
+}
+/* Blob aset yang dipakai (gambar dan audio yang tersedia di perangkat ini). */
+async function kumpulBlob(x){
+  const out={};
+  if(idb)for(const g of asetDipakai(x)){
+    const r=await asetGet(x.id,g).catch(()=>null);
+    if(r&&r.blob instanceof Blob&&/^(image|audio)\//.test(String(r.tipe)))out[g]=r;
+  }
+  return out;
+}
+/* Salinan cerita dengan data aset terpasang; keterangan pembuatan (prompt, gaya, tag) tidak ikut ke hasil. */
+function pasangData(x,data){
+  const a={};for(const k of Object.keys(daftarAset(x))){const e=Object.assign({},x.aset[k]);delete e.prompt;delete e.gaya;delete e.tag;if(data[k])e.data=data[k];a[k]=e}
+  return Object.assign({},x,{aset:a});
+}
 function inlineSiap(id){
   let j=inlineJanji.get(id);if(j)return j;
   j=(async()=>{
     const out={},x=db.stories.find(v=>v.id===id);
-    try{if(x&&idb){
-      /* selain latar/suara bagian: gambar yang id-nya disebut dalam teks bertanda kutip di Nilai awal, skrip, efek pilihan, atau layar (mis. figur panggung VN) */
-      const teks=JSON.stringify([x.awal,x.layar,(x.files||[]).map(f=>f.code),x.passages.map(p=>[p.masuk,(p.choices||[]).map(c=>c.efek)])]);
-      const disebut=Object.keys(daftarAset(x)).filter(g=>String((entriCerita(x,g)||{}).tipe||'').startsWith('image/')&&[`\\"${g}\\"`,`"${g}"`,`'${g}'`].some(q=>teks.includes(q)));
-      const panel=x.passages.flatMap(p=>[...String(p.content||'').matchAll(/^[ \t]*\[panel:\s*([\w.-]+)\s*\][ \t]*$/gim)].map(m=>m[1])).filter(g=>entriCerita(x,g)); /* gambar panel komik */
-      const pakai=[...new Set([...x.passages.flatMap(p=>[p.gambar,p.suara]).filter(g=>typeof g==='string'&&entriCerita(x,g)),...disebut,...panel])];
-      for(const g of pakai){
-        const r=await asetGet(id,g).catch(()=>null);
-        if(!r||!(r.blob instanceof Blob)||!/^(image|audio)\//.test(String(r.tipe)))continue;
-        const d=await keDataUrl(r.blob);if(d)out[g]=d;
-      }
-    }}catch(e){console.warn('[inline]',e)}
+    try{if(x)for(const[g,r]of Object.entries(await kumpulBlob(x))){const d=await keDataUrl(r.blob);if(d)out[g]=d}}catch(e){console.warn('[inline]',e)}
     inlineCache.set(id,out);return out;
   })();
   inlineJanji.set(id,j);return j;
@@ -78,7 +88,7 @@ db={stories:[STORY],active:STORY.id};db.stories.forEach(migrasi);document.body.c
 function render(){$('app').innerHTML=vPlay(S())}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el&&aksiPlay(el.dataset.a,el.dataset.id,el))render()});
 render();`;
-  return `<!-- Editor Cerita Interaktif, (c) 2026 Helmy Hidayat, lisensi MIT -->\n<!DOCTYPE html>\n<html lang="id">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<title>${esc(x.title)}</title>\n<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">\n<style>\n${css.map(c=>c.trim()).join('\n')}\n\nbody{padding-bottom:0!important}</style>\n</head>\n<body>\n<main id="app"></main>\n<dialog id="dlg"></dialog>\n${S1}${enxuti(js.join('\n'))}\n${boot}${S2}\n</body>\n</html>`;
+  return `<!-- Editor Cerita Interaktif, (c) 2026 Helmy Hidayat, lisensi MIT -->\n<!DOCTYPE html>\n<html lang="id">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<title>${esc(x.title)}</title>\n<style>\n${css.map(c=>c.trim()).join('\n')}\n\nbody{padding-bottom:0!important}</style>\n</head>\n<body>\n<main id="app"></main>\n<dialog id="dlg"></dialog>\n${S1}${enxuti(js.join('\n'))}\n${boot}${S2}\n</body>\n</html>`;
 }
 /* Unduh: Blob + <a download>. Tanpa API khusus. Jika gagal/terblokir, dialog fallback (salin / buka di tab baru). */
 function catat(m){const e=D.open&&D.querySelector('#dnote');if(e)e.textContent=m;else toast(m)}
@@ -86,8 +96,9 @@ async function siapkan(id,jenis){
   const x=db.stories.find(v=>v.id===id);if(!x)return null;
   const nama=(x.title||'cerita').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'cerita',h=jenis==='html';
   try{
-    if(h)await inlineSiap(id); // gambar latar yang dipakai → data URI (lihat inlineSiap)
-    return{nama:nama+(h?'.html':'.json'),mime:h?'text/html':'application/json',data:h?await bangunGame(denganInline(x)):JSON.stringify({version:'1.2',story:x},null,1)};
+    let game='';
+    if(h){const y=ceritaEkspor(x),data={};for(const[g,r]of Object.entries(await kumpulBlob(y))){const d=await keDataUrl(r.blob);if(d)data[g]=d}game=await bangunGame(pasangData(y,data))}
+    return{nama:nama+(h?'.html':'.json'),mime:h?'text/html':'application/json',data:h?game:JSON.stringify({version:'1.2',story:x},null,1)};
   }catch(e){if(e instanceof SumberGagal)sumberGagal(e);else warn(e.message);return null}
 }
 async function unduh(id,jenis){

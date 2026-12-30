@@ -2,7 +2,7 @@
    Satu templat yang bisa dirombak total: cerita menimpa per id lewat cerita.layar, atau menambah layar baru. Tidak ada tampilan terkunci.
    Layar yang dipakai pemain: "utama" (penuh), "menu", "simpan", "muat", "pengaturan". Nilai bawaan antarmuka yang bisa diikat: {cerita.judul}, {simpanan.auto}, {simpanan.cepat}. Properti `tata`: dialog | penuh | terbagi | berlapis. "slot" adalah layar berparameter yang dipakai ulang oleh simpan dan muat. */
 const LAYAR_AWAL={
-  /* Menu utama: tata penuh. Tampil sebelum bagian awal bila cerita menyalakan `menuUtama` (lihat vPlay). "Mulai" = menutup layar. */
+  /* Menu utama: tata penuh. Bawaan aktif di game hasil ekspor; dimatikan dengan `menuUtama:false` (lihat vPlay). "Mulai" = menutup layar. */
   utama:{tata:'penuh',akar:{tipe:'jendela',isi:[{tipe:'kolom',isi:[
     {tipe:'teks',gaya:'judul',teks:'{cerita.judul}'},
     {tipe:'tombol',label:'Mulai',aksi:{aksi:'tutupLayar'}},
@@ -16,6 +16,10 @@ const LAYAR_AWAL={
     {tipe:'tombol',label:'Pengaturan',aksi:{aksi:'bukaLayar',id:'pengaturan'}},
     {tipe:'tombol',label:'Kembali satu langkah',aksi:{aksi:'mundur'}},
     {tipe:'tombol',label:'Tutup',aksi:{aksi:'tutupLayar'}}]}]}},
+  /* Pemberitahuan (efek `kabari`): kotak kecil di atas layar, tidak menghalangi permainan. {param.judul} dan {param.teks} diisi saat muncul. */
+  kabar:{tata:'berlapis',param:{judul:'Pemberitahuan',teks:'Isi pesan untuk pemain'},akar:{tipe:'kartu',isi:[
+    {tipe:'teks',gaya:'mt',teks:'{param.judul}'},
+    {tipe:'teks',teks:'{param.teks}'}]}},
   slot:{param:{judul:'Slot',aksi:'simpan',auto:false,petunjuk:''},akar:{tipe:'jendela',judul:'{param.judul}',isi:[
     {tipe:'teks',gaya:'sub',teks:'{param.petunjuk}'},
     {tipe:'daftar',dari:'slot',perHalaman:6,isi:[
@@ -42,9 +46,10 @@ const LAYAR_AWAL={
     {tipe:'baris',isi:['lambat','sedang','cepat','instan'].map(v=>({tipe:'tombol',label:v,aksi:{aksi:'atur',kunci:'kecepatan',nilai:v}}))},
     {tipe:'teks',gaya:'sub',teks:'Jeda lanjut otomatis'},
     {tipe:'baris',isi:['singkat','sedang','lama'].map(v=>({tipe:'tombol',label:v,aksi:{aksi:'atur',kunci:'jeda',nilai:v}}))},
-    {tipe:'teks',gaya:'sub',teks:'Volume musik'},
-    {tipe:'baris',isi:['20','40','60','80','100'].map(v=>({tipe:'tombol',label:v,aksi:{aksi:'atur',kunci:'volume',nilai:v}}))},
-    {tipe:'tombol',label:'Suara latar nyala/mati',aksi:{aksi:'bisu'}},
+    ...[['Volume musik','volume'],['Volume efek','volume-efek'],['Volume suara','volume-suara']].flatMap(([judul,kunci])=>[
+      {tipe:'teks',gaya:'sub',teks:judul},
+      {tipe:'baris',isi:['0','20','40','60','80','100'].map(v=>({tipe:'tombol',label:v,aksi:{aksi:'atur',kunci,nilai:v}}))}]),
+    {tipe:'tombol',label:'Semua suara nyala/mati',aksi:{aksi:'bisu'}},
     {tipe:'tombol',label:'Tutup',aksi:{aksi:'tutupLayar'}}]}}
 };
 /** Layar yang berlaku untuk cerita: templat awal, ditimpa per id oleh cerita.layar. */

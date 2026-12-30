@@ -7,7 +7,7 @@ const br=await pw.chromium.launch();
 const ed=await br.newPage();const gE=[];ed.on('pageerror',e=>gE.push(e.message));
 await ed.route(/googleapis|jsdelivr|gstatic/,r=>r.abort());
 await ed.goto(BASE+'index.html');await ed.waitForTimeout(800);
-const ekspor=(story)=>ed.evaluate(async(s)=>{db.stories.push(s);inlineJanji.delete(s.id);await inlineSiap(s.id);return await bangunGame(denganInline(s))},story);
+const ekspor=(story)=>ed.evaluate(async(s)=>{if(s.menuUtama===undefined)s.menuUtama=false; /* uji ini tidak menguji menu utama */db.stories.push(s);inlineJanji.delete(s.id);await inlineSiap(s.id);return await bangunGame(denganInline(s))},story);
 const buka=async(html,w,h,nama)=>{const p=await br.newPage({viewport:{width:w,height:h}});p.on('pageerror',e=>gE.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/fonts|ERR_|403/.test(m.text()))gE.push('console:'+m.text())});
   await p.route(/googleapis|jsdelivr|gstatic/,r=>r.abort());await p.route(BASE+nama,r=>r.fulfill({contentType:'text/html',body:html}));await p.goto(BASE+nama);await p.waitForTimeout(600);return p};
 const menu=async p=>{if(!await p.isVisible('button[data-a="ly-buka"]'))await p.click('.bilah-zona');await p.click('button[data-a="ly-buka"]')}; /* miring pendek: tombol ada di bilah tersembunyi */
@@ -85,7 +85,7 @@ const html3=await ed.evaluate(async(b64)=>{
     passages:[{id:'p1',title:'Satu',chapter:'c1',x:0,y:0,start:true,gambar:'latar1',content:'Ani: Halo, ini baris pertama yang cukup panjang untuk terlihat diketik huruf demi huruf.\nBaris kedua.\nBaris ketiga.',choices:[{id:'a',text:'Ke dua',to:'p2',efek:'skor + 1'}]},
       {id:'p2',title:'Dua',chapter:'c1',x:0,y:0,orientasi:'miring',content:'Di bagian dua.',choices:[{id:'b',text:'Ke teks',to:'p3'}]},
       {id:'p3',title:'Tiga',chapter:'c1',x:0,y:0,mode:'teks',content:'Ini mode teks.',choices:[]}]};
-  db.stories.push(s);await tambahAset('vn1','latar1',blob);await tambahAset('vn1','orang_a',blob);
+  s.menuUtama=false;db.stories.push(s);await tambahAset('vn1','latar1',blob);await tambahAset('vn1','orang_a',blob);
   inlineJanji.delete('vn1');await inlineSiap('vn1');return await bangunGame(denganInline(s));
 },PNG);
 for(const [w,h] of [[844,390],[390,780]]){
@@ -143,7 +143,7 @@ await ed.click('[data-a="ide-buka"][data-id="p1"]');await ed.waitForTimeout(300)
 await ed.locator('.ide-tabs button',{hasText:'Properti'}).click();await ed.waitForTimeout(300);
 ok('Editor: panel Properti punya dropdown Mode dan Orientasi',await ed.locator('#ide-p-mode').count()===1&&await ed.locator('#ide-p-ori').count()===1,await ed.evaluate(()=>(document.getElementById('app')||document.body).textContent.slice(0,200)));
 await ed.selectOption('#ide-p-mode','vn');await ed.selectOption('#ide-p-ori','miring');await ed.selectOption('#ide-b-mode','vn');await ed.check('#ide-p-menu');await ed.waitForTimeout(300);
-ok('Editor: pilihan tersimpan di bagian, bab, dan cerita',await ed.evaluate(()=>{const s=db.stories.find(x=>x.id==='tt1');return s.passages[0].mode==='vn'&&s.passages[0].orientasi==='miring'&&s.chapters[0].mode==='vn'&&s.menuUtama===true}));
+ok('Editor: pilihan tersimpan di bagian, bab, dan cerita',await ed.evaluate(()=>{const s=db.stories.find(x=>x.id==='tt1');return s.passages[0].mode==='vn'&&s.passages[0].orientasi==='miring'&&s.chapters[0].mode==='vn'&&!('menuUtama' in s)}));
 await ed.selectOption('#ide-p-mode','');await ed.waitForTimeout(200);
 ok('Editor: mengosongkan mode kembali ikut bawaan bab (label menyebut Visual novel)',await ed.evaluate(()=>!('mode' in db.stories.find(x=>x.id==='tt1').passages[0])&&/Visual novel/.test(document.querySelector('#ide-p-mode option').textContent)));
 await ed.evaluate(()=>ideLayar(S()));await ed.waitForTimeout(300);

@@ -22,6 +22,7 @@ function aksiPeta(a,id,el,s){
   return 'stop';
 }
     case 'cari':dialogCari(S());go=false;break;
+    case 'alur':dialogCari(S(),{jenis:'ada'});go=false;break;
     case 'teleport':{D.close();if(docView==='map')teleportKe(S(),id);else{ideBukaBerkas('p',id);render()}return 'stop'}
     case 'nc':one('Bab baru','',v=>s.chapters.push({id:uid(),title:v,parent:null}));go=false;break;
     case 'ncs':one('Sub-bab baru','',v=>{

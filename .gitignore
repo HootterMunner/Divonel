@@ -1,0 +1,5 @@
+desktop/node_modules/
+desktop/dist/
+desktop/hasil-uji/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/

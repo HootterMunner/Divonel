@@ -35,14 +35,16 @@ function simulasi(s,o){
   if(!peristiwa)return{galat:'Isi nama peristiwa, misalnya tick atau nama setelah "saat" di kode.'};
   const amati=(o.amati||[]).map(x=>String(x).trim()).filter(Boolean);
   const benih=Number.isFinite(+o.benih)?Math.floor(+o.benih):1;
-  let b;try{b=bangun(s)}catch(e){return{galat:'Cerita belum bisa dijalankan: '+e.message}}
-  if(b.masalah.length)return{galat:'Cerita belum bisa dijalankan: '+b.masalah[0]};
+  /* versi mudah dibaca bila penjelas galat tersedia (di editor) */
+  const jelas=m=>typeof galatSingkat==='function'?galatSingkat(s,m):m,daftar=()=>typeof galatSemua==='function'?galatSemua(s):[];
+  let b;try{b=bangun(s)}catch(e){return{galat:'Cerita belum bisa dijalankan: '+e.message,daftar:daftar()}}
+  if(b.masalah.length)return{galat:'Cerita belum bisa dijalankan: '+b.masalah[0],daftar:daftar()};
   const ada=(b.cerita.aturan||[]).map(r=>r.saat);
   if(peristiwa!=='tick'&&!ada.includes(peristiwa)&&!/^(masuk|berubah\s)/.test(peristiwa))
     return{galat:`Tidak ada aturan "saat ${peristiwa}" di cerita.`+(ada.length?` Yang ada: ${[...new Set(ada)].join(', ')}.`:' Tulis aturan "saat ..." di tab Kode dulu.')};
   let siap;
   try{siap=String(o.siapkan||'').trim()?parseEfek(o.siapkan,collectKnown(s),titleIds(s)):undefined}
-  catch(e){return{galat:'Bagian "Siapkan": '+e.message}}
+  catch(e){return{galat:'Bagian "Siapkan": '+jelas(e.message)}}
   const bikin=(bn)=>{
     const c={...b.cerita,aturan:[...(b.cerita.aturan||[])],benih:bn};
     if(siap)c.aturan.push({saat:SIM_ATURAN,efek:siap});
@@ -67,7 +69,7 @@ function simulasi(s,o){
       });
       jumlah++;
     }
-  }catch(e){return{galat:'Simulasi berhenti: '+e.message}}
+  }catch(e){return{galat:'Simulasi berhenti: '+jelas(e.message)}}
   if(kali>SIM_MAKS_KALI)sebagian=true;
   return{jumlah,sebagian,ms:Date.now()-t0,
     ringkas:amati.map(n=>({nama:n,...simRingkasNilai(nilai[n])})),

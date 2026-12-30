@@ -92,6 +92,23 @@ for(const mobile of [false,true]){
  /* Kumpulan baru lewat menu Baru */
  await p.click('[data-a="ide-baru-menu"]');await p.click('[data-a="ide-baru"][data-id="kumpulan"]');await p.fill('#f1','barang');await p.keyboard.press('Enter');await p.waitForTimeout(600);
  ok('Kumpulan baru: dibuat dengan satu anggota awal (a) dan terbuka',await p.evaluate(()=>/barang\.a\.nilai = 0/.test(S().awal))&&/barang/.test(await p.locator('.km-crumb').innerText()));
+ /* kedalaman lebih dari dua dan salin/tempel tabel */
+ const buat=async(aksi,nama)=>{await p.click(`[data-a="${aksi}"]`);await p.fill('#f1',nama);await p.keyboard.press('Enter');await p.waitForTimeout(350)};
+ await buat('ide-km-dalam','tas');await buat('ide-km-dalam','saku');await buat('ide-km-dalam','dompet');
+ ok('+ Kelompok di dalam: bisa berlapis (barang.tas.saku.dompet) dan langsung terbuka',await p.evaluate(()=>/barang\.tas\.saku\.dompet\.nilai = 0/.test(S().awal)&&ideAktif.id==='barang.tas.saku.dompet'));
+ ok('Pohon: jalur yang dibuka tampil bertingkat',await p.$('.tr-row[data-k="k"][data-id="barang.tas.saku.dompet"]')!==null&&await p.$('.tr-row[data-k="k"][data-id="barang.tas"]')!==null);
+ await p.click('.tr-row[data-k="k"][data-id="barang"]');await p.waitForTimeout(300);
+ await p.click('[data-a="ide-km-tempel"]');await p.waitForTimeout(300);
+ const isiKotak=await p.inputValue('#f1');
+ ok('Salin: kotak berisi tabel sekarang (kolom bertitik untuk yang dalam)',/^nama\t/.test(isiKotak)&&/saku\.dompet\.nilai/.test(isiKotak)&&/\ntas\t/.test(isiKotak),isiKotak);
+ await p.fill('#f1','nama\tharga\tket\tisi.berat\nroti\t5\tenak sekali\t2\nsusu\t7\t"10"\t\na\t3\t\t');await p.click('#dlg .pr');await p.waitForTimeout(600);
+ ok('Tempel tabel: banyak anggota dan isian sekaligus, teks dikutip, sel kosong dilewati',await p.evaluate(()=>{const a=S().awal;return /barang\.roti\.harga = 5/.test(a)&&/barang\.roti\.ket = "enak sekali"/.test(a)&&/barang\.roti\.isi\.berat = 2/.test(a)&&/barang\.susu\.ket = "10"/.test(a)&&!/barang\.susu\.isi/.test(a)&&/barang\.a\.harga = 3/.test(a)&&/barang\.a\.nilai = 0/.test(a)}),await p.evaluate(()=>S().awal.split('\n').filter(x=>x.startsWith('barang')).join(' | ')));
+ ok('Tempel: hasilnya bisa disalin ulang tanpa berubah',await p.evaluate(()=>{const s=S(),r=kmRows(s),u=kmUraiTempel(kmKeTabel(r,'barang'),'barang'),h=kmTerapkanTempel(r,'barang',u.isi);return !u.galat&&h.baru===0&&h.ubah===0}));
+ const lama=await p.evaluate(()=>S().awal);
+ await p.click('[data-a="ide-km-tempel"]');await p.fill('#f1','nama,harga\nsalah nama,1');await p.click('#dlg .pr');await p.waitForTimeout(300);
+ ok('Tempel: nama tidak sah ditolak utuh, Nilai awal tidak berubah',await p.evaluate(()=>S().awal)===lama);
+ ok('Tempel: nilai tidak boleh menimpa kelompok',await p.evaluate(()=>!!kmTerapkanTempel(kmRows(S()),'barang',kmUraiTempel('roti = 1','barang').isi).galat));
+ await p.keyboard.press('Escape');await p.waitForTimeout(300);
  await p.click('[data-a="ide-panel"][data-id="play"]');await p.waitForTimeout(1800);
  const fr=p.frameLocator('#play-iframe');
  ok('Setelah penyuntingan, cerita tetap jalan di Play',(await fr.locator('body').innerText()).includes('Balai Desa'));

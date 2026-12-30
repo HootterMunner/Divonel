@@ -64,14 +64,14 @@ function ttTerapkan(s,jenis,id,teks,uidFn){
       const n=m[1].trim();if(!(n===id||n.startsWith(id+'.')))return{galat:`Alamat "${n}" bukan bagian dari kumpulan "${id}". Semua alamat harus diawali "${id}.".`};
       baru.push({n,v:m[2].trim()});
     }
-    try{parseAwal(baru.map(x=>x.n+' = '+x.v).join('\n'))}catch(e){return{galat:'Ada nilai yang tidak sah: '+e.message}}
+    try{parseAwal(baru.map(x=>x.n+' = '+x.v).join('\n'))}catch(e){return{galat:'Ada nilai yang tidak sah: '+(typeof galatSingkat==='function'?galatSingkat(s2,e.message):e.message)}}
     const rows=kmRows(s2);let pos=rows.findIndex(r=>kmDi(r,id));if(pos<0)pos=rows.length;
     const sisa=rows.filter(r=>!kmDi(r,id));sisa.splice(pos,0,...baru);kmSimpan(s2,sisa);
     ringkas=`Kumpulan "${id}": ${rows.filter(r=>kmDi(r,id)).length} → ${baru.length} baris.`;
   }else if(jenis==='skrip'){
     const f=(s2.files||[]).find(x=>x.id===id);if(!f)return{galat:'Skrip tidak ditemukan.'};
     const isi=ttBacaBlok(teks,'kode');if(isi===null)return{galat:'Blok ```kode ... ``` tidak ditemukan di teks yang ditempel.'};
-    try{const x=pisah(isi);if(!x.js.trim())parseKode(x.kode,collectKnown(s2),titleIds(s2),(pustaka(s2)||{fn:{}}).fn)}catch(e){return{galat:'Kode tidak bisa dibaca: '+e.message}}
+    try{const x=pisah(isi);if(!x.js.trim())parseKode(x.kode,collectKnown(s2),titleIds(s2),(pustaka(s2)||{fn:{}}).fn)}catch(e){return{galat:'Kode tidak bisa dibaca: '+(typeof galatSingkat==='function'?galatSingkat(s2,e.message):e.message)}}
     ringkas=`Skrip "${f.name}": ${(f.code||'').split('\n').length} → ${isi.split('\n').length} baris.`;f.code=isi;
   }else{
     const p=s2.passages.find(x=>x.id===id);if(!p)return{galat:'Bagian tidak ditemukan.'};

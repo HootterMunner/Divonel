@@ -58,6 +58,24 @@ function hubungan(s){
         hjTeks(g.label,c2);if(g.efek)hjEfek(g.efek,c2)});
     });
   });
+
+  /* Layar buatan pengguna juga pembaca: ikatan {alamat} di teksnya dan sumber daftar "dari". */
+  const layar=s.layar&&typeof s.layar==='object'&&!Array.isArray(s.layar)?s.layar:{};
+  Object.entries(layar).forEach(([nama,v])=>{
+    jalan(baru({jenis:'layar',label:`Layar "${nama}"`,layar:nama}),c=>{
+      const telusur=(x,ini,d)=>{
+        if(d>30)return;
+        if(typeof x==='string'){hjTeks(x.replace(/\{(param\.[^{}]*|halaman|jumlahHalaman)\}/g,''),ini?{...c,ini,iniPerkiraan:false}:c);return}
+        if(!x||typeof x!=='object')return;
+        let di=ini;
+        const dari=x.tipe==='daftar'&&typeof x.dari==='string'?x.dari:'';
+        if(dari&&dari!=='riwayat'&&dari!=='slot'&&!dari.includes('{')){c.catat('baca',dari,{kelompok:true});di=dari}
+        else if(dari)di='';
+        Object.values(x).forEach(y=>telusur(y,di,d+1));
+      };
+      telusur(v&&v.akar,'',0);
+    });
+  });
   return ind;
 }
 

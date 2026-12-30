@@ -96,7 +96,12 @@ function ideTreeHTML(s){
   if(!aktif){
     const rk=kmRows(s),tk=kmAnak(rk,'').filter(g=>g.grup),buka=ideBuka.has(IDE_ROOT_KM);
     h+=`<div class="tr-sec">`+ideBaris({a:'ide-fold',k:'km',id:IDE_ROOT_KM,ic:buka?'📂':'📁',label:'Kumpulan',lvl:0,fold:1,buka,n:tk.length,fokus:ideFokus===IDE_ROOT_KM});
-    if(buka)h+=tk.length?tk.map(g=>ideBaris({a:'ide-buka',k:'k',id:g.nama,ic:kmTetap(s,g.nama)?'🔒':'🗂',label:g.nama,lvl:1,n:kmAnak(rk,g.path).length,on:A&&A.t==='k'&&kmTop(A.id)===g.nama,title:g.nama+(kmTetap(s,g.nama)?' (data tetap)':'')})).join(''):`<div class="tr-kosong" style="padding:4px 14px;text-align:left">Belum ada. Tekan + Baru lalu Kumpulan.</div>`;
+    /* kelompok bersarang ikut tampil di sepanjang jalur yang sedang dibuka */
+    const jalur=A&&A.t==='k'?A.id:'',dilalui=q=>jalur===q||jalur.startsWith(q+'.');
+    const cabang=(q,lvl)=>{if(!dilalui(q))return '';const semua=kmAnak(rk,q).filter(g=>g.grup),tampil=semua.slice(0,50);
+      semua.slice(50).forEach(g=>{if(dilalui(g.path))tampil.push(g)});
+      return tampil.map(g=>ideBaris({a:'ide-buka',k:'k',id:g.path,ic:'🗂',label:g.nama,lvl,n:kmAnak(rk,g.path).length,on:jalur===g.path,title:g.path})+cabang(g.path,lvl+1)).join('')+(semua.length>tampil.length?`<div class="tr-kosong" style="padding:2px 14px 2px ${14+lvl*14}px;text-align:left">… ${semua.length-tampil.length} lagi (buka lewat tabel)</div>`:'')};
+    if(buka)h+=tk.length?tk.map(g=>ideBaris({a:'ide-buka',k:'k',id:g.nama,ic:kmTetap(s,g.nama)?'🔒':'🗂',label:g.nama,lvl:1,n:kmAnak(rk,g.path).length,on:jalur===g.nama,title:g.nama+(kmTetap(s,g.nama)?' (data tetap)':'')})+cabang(g.path,2)).join(''):`<div class="tr-kosong" style="padding:4px 14px;text-align:left">Belum ada. Tekan + Baru lalu Kumpulan.</div>`;
     h+=`</div>`;
   }
   /* 3) Aset */

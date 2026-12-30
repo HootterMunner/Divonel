@@ -57,6 +57,16 @@ select {
 textarea {
   min-height: 100px;
 }
+/* Kotak centang tidak ikut lebar penuh input lain. */
+input[type=checkbox],
+input[type=radio] {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 0 6px 0 0;
+  padding: 0;
+  vertical-align: middle;
+}
 label {
   font-size: 12px;
   font-weight: 500;

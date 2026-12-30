@@ -43,11 +43,12 @@ function keadaanBagian(s,v){
 /* <img> untuk aset: di ekspor langsung data URI; di editor diisi aset-ui (pasangGambar). Placeholder hanya di editor/pratinjau. */
 function gambarHTML(s,id,kelas){
   if(!id)return '';
+  const gaya=/\bvn-latar\b/.test(kelas)?gayaLatar(s,id):'';
   const a=s.aset&&Object.prototype.hasOwnProperty.call(s.aset,id)?s.aset[id]:null;
   const editor=!!(typeof kaitScene!=='undefined'&&kaitScene);
-  if(editor)return a?`<img class="${kelas}" alt="" data-gambar="${esc(id)}">`:`<span class="${kelas} rd-kosong">${esc(id)}</span>`;
+  if(editor)return a?`<img class="${kelas}" alt="" data-gambar="${esc(id)}"${gaya}>`:`<span class="${kelas} rd-kosong">${esc(id)}</span>`;
   const d=a&&typeof a.data==='string'?a.data:'';
-  return DATA_GAMBAR.test(d)?`<img class="${kelas}" alt="" data-gambar="${esc(id)}" src="${d}">`:(window.PRATINJAU?`<span class="${kelas} rd-kosong">${esc(id)}</span>`:'');
+  return gambarSah(d)?`<img class="${kelas}" alt="" data-gambar="${esc(id)}"${gaya} src="${d}">`:(window.PRATINJAU?`<span class="${kelas} rd-kosong">${esc(id)}</span>`:'');
 }
 
 function rendererGambar(s,v){

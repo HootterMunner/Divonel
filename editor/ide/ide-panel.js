@@ -14,9 +14,49 @@ function ideEsqueleto(app){
   return true;
 }
 
+/* "Uji dari sini": salinan cerita yang mulai dari bagian itu (mulaiUji). id berbeda agar simpanan uji tidak menimpa simpanan cerita asli. */
+let ideUji=null;
+function ideUjiData(s,data){
+  const p=ideUji&&P(s,ideUji);if(!p)return data;
+  return Object.assign({},data,{id:s.id+'~uji',menuUtama:false,mulaiUji:p.id});
+}
+function ideUjiBar(){
+  const b=document.getElementById('ide-uji'),s=S();if(!b)return;
+  const p=s&&ideUji?P(s,ideUji):null;b.hidden=!p;
+  b.innerHTML=p?`<span>Uji dari <b>${esc(p.title)}</b> · nilai memakai Nilai awal</span><button type="button" class="sm" data-a="ide-uji-awal">Dari awal</button>`:'';
+}
+
+/* ── Galat di panel Play: kartu bahasa sehari-hari di atas pratinjau, dengan "Lompat ke sana". ── */
+let ideGalatStatik=[];
+function ideGalatTampil(daftar,berhenti){
+  const host=document.getElementById('ide-pplay');if(!host)return;
+  let k=document.getElementById('ide-galat');
+  if(!k){if(!daftar.length)return;k=document.createElement('div');k.id='ide-galat';host.insertBefore(k,document.getElementById('play-iframe'))}
+  k.innerHTML=daftar.length?galatKartu(daftar,berhenti?'Cerita belum bisa dimainkan':'Ada yang perlu diperbaiki'):'';
+  k.hidden=!daftar.length;
+  host.classList.toggle('ada-galat',!!(berhenti&&daftar.length)); /* game tidak bisa jalan: pratinjau disembunyikan agar pesannya tidak dobel */
+}
+/* Sebelum cerita dikirim ke pratinjau. Galat JavaScript tidak menghentikan game sampai bagiannya dibuka. */
+function ideGalatPlay(data){
+  try{ideGalatStatik=galatSemua(data)}catch(e){ideGalatStatik=[]}
+  ideGalatTampil(ideGalatStatik,ideGalatStatik.some(g=>g.di.jenis!=='js'));
+}
+/* Galat yang baru muncul saat dimainkan (dikirim player.html). */
+function ideGalatDariPemain(d){
+  const s=S();if(!s||ideGalatStatik.some(g=>g.di.jenis!=='js'))return;
+  const baru=(Array.isArray(d.daftar)?d.daftar:[]).slice(0,8).map(m=>galatDariPemain(s,m,d)).filter(g=>!ideGalatStatik.some(x=>x.apa===g.apa));
+  ideGalatTampil(ideGalatStatik.concat(baru),!!d.berhenti&&baru.length>0);
+}
+window.addEventListener('message',e=>{
+  const d=e.data,f=document.getElementById('play-iframe');
+  if(d&&d.tipe==='divonel-galat'&&f&&e.source===f.contentWindow)ideGalatDariPemain(d);
+});
+
 function ideSiapPlay(){
   const host=document.getElementById('ide-pplay');if(!host)return;
-  if(host.firstChild){ideLive();return}
+  if(!document.getElementById('ide-uji')){const b=document.createElement('div');b.id='ide-uji';b.className='uji-bar';b.hidden=true;host.prepend(b)}
+  ideUjiBar();
+  if(host.querySelector('iframe')){ideLive();return}
   const f=document.createElement('iframe');
   f.id='play-iframe';f.src='player/player.html';f.title='Pratinjau cerita';
   f.onload=()=>ideKirimPlay();
@@ -63,7 +103,7 @@ function idePanelInfoRender(){
     }
   }else if(A&&A.t==='a'&&A.id){
     const pk=ideAsetDipakai(s,A.id);
-    x+=`<div class="pn-h">Aset</div><div class="pn-kv"><span>ID</span><span>${esc(A.id)}</span></div><div class="pn-h">Dipakai oleh (${pk.length})</div>${pk.map(p=>li(p.title,p.id,'p')).join('')||'<span class="ide-hint">Belum dipakai (⚠️).</span>'}`;
+    x+=`<div class="pn-h">Aset</div><div class="pn-kv"><span>ID</span><span>${esc(A.id)}</span></div><div class="pn-h">Dipakai oleh (${pk.length})</div>${pk.map(p=>li(p.title,p.id,'p')).join('')||`<span class="ide-hint">${ideTersambungA(s,A.id)?'Dipakai lewat Nilai awal, skrip bersama, atau layar.':'Belum dipakai (⚠️).'}</span>`}`;
   }else{
     x+=`<div class="pn-h">Proyek</div><div class="pn-kv"><span>Judul</span><span>${esc(s.title)}</span><span>Bagian</span><span>${s.passages.length}</span><span>Skrip</span><span>${ideSkripUmum(s).length}</span><span>Aset</span><span>${Object.keys(daftarAset(s)).length}</span></div>`+
       `<p class="ide-hint" style="margin-top:12px">Pilih berkas di sidebar untuk melihat detailnya di sini.</p>`;

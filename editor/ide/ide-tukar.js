@@ -49,7 +49,7 @@ function ttAksi(a,id,el,s){
 /* ── Impor yang aman ── */
 function imporDlg(){
   const aktif=S();
-  dlg(`<h2>Impor cerita</h2><label>Pilih berkas .json dari penyimpanan</label><input type="file" id="ff" accept=".json,application/json,text/plain"><label>Atau tempel isi JSON (teks yang dibungkus pagar kode juga boleh)</label><button class="sm" data-a="clip" style="margin:4px 0 8px">Tempel dari papan klip</button><textarea id="f1"></textarea>`+
+  dlg(`<h2>Impor cerita</h2><label>Pilih berkas .json atau proyek .zip dari penyimpanan</label><input type="file" id="ff" accept=".json,.zip,application/json,application/zip,text/plain"><label>Atau tempel isi JSON (teks yang dibungkus pagar kode juga boleh)</label><button class="sm" data-a="clip" style="margin:4px 0 8px">Tempel dari papan klip</button><textarea id="f1"></textarea>`+
     (aktif?`<label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="f-timpa" style="margin-top:3px"><span>Timpa cerita yang sedang dibuka ("${esc(aktif.title)}")<br><small class="sub">Salinan cerita lama dibuat otomatis lebih dulu sebagai cadangan.</small></span></label>`:'')+btns('Impor'),()=>{
     let x;
     try{
@@ -61,7 +61,7 @@ function imporDlg(){
     const m2={};x.passages.forEach(p=>m2[p.id]=uid());const cm={};(x.chapters||[]).forEach(c=>cm[c.id]=uid());
     x.id=uid();x.chapters=(x.chapters||[]).map(c=>({id:cm[c.id],title:c.title,parent:c.parent?cm[c.parent]||null:null,...(c.mode?{mode:c.mode}:{}),...(c.orientasi?{orientasi:c.orientasi}:{})}));
     x.passages=x.passages.map(p=>({...p,id:m2[p.id],chapter:cm[p.chapter]||null,choices:(p.choices||[]).map(c=>({id:uid(),text:c.text,to:m2[c.to]||null,syarat:c.syarat||'',efek:c.efek||''}))}));
-    x.description=x.description||'';migrasi(x);x.author=x.author||'';
+    x.description=x.description||'';if(x.files)x.files=x.files.map(f=>f.milik?{...f,milik:m2[f.milik]||null}:f);migrasi(x);x.author=x.author||'';
     /* laporan masalah dalam bahasa biasa; galat menahan impor sampai pemilik menekan Impor sekali lagi */
     let lap=null;try{lap=ttLaporanImpor(x)}catch(e){lap={galat:['Ceritanya belum bisa diperiksa: '+e.message],peringatan:[],ringkas:''}}
     if(lap.galat.length&&!window.imporLanjut){

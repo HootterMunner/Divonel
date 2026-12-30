@@ -75,6 +75,7 @@ function hjEfek(daftar,ctx){
       const di=typeof e.di==='string'&&e.di?e.di:'inventaris';
       ctx.catat('baca',di,{perkiraan:false,daftar:true});ctx.catat('tulis',di,{perkiraan:false,daftar:true});
     }
+    else if(e.kabar!==undefined){/* pemberitahuan: hanya tampilan */}
     else if(e.pancar!==undefined){if(ctx.pancar)ctx.pancar(String(e.pancar))}
     else if(e.tunggu!==undefined)hjEkspresi(e.tunggu,ctx);
     else if(e.untukSetiap!==undefined){

@@ -110,6 +110,16 @@ saat pesta {
     <p class="sub">Blok <code>untuk setiap</code> menjalankan isinya untuk tiap anggota yang lolos syarat. Tiap keputusan pilihan dicatat sebagai <b>jejak alasan</b> (kandidat, skor, siapa terpilih); di JavaScript bisa dibaca dengan <code>g.jejak()</code>, dan <code>g.cocok("daftar.*")</code> memberi daftar anggotanya.</p>
   </details>
 
+  <details id="bt-tingkat"><summary>Tingkat kesulitan dan versi demo (opsional)</summary>
+    <ol>
+      <li>Buat Kumpulan baru dengan kerangka <b>Tingkat kesulitan</b>. Isinya angka per tingkat, mis. <code>tingkat.sulit.pengali</code>. Nilai <code>kesulitan</code> menyimpan tingkat yang dipakai.</li>
+      <li>Di bagian awal, buka tab <b>Kode</b> lalu tulis satu baris di bawah ini (ganti <code>Judul</code> dengan bagian tujuan). Tombolnya dibuat dari daftar tingkat, jadi tingkat yang tidak ikut diekspor otomatis tidak tampil.</li>
+      <li>Pakai angkanya di Syarat, Efek, atau kode lewat <code>tingkat[kesulitan].pengali</code>. Untuk menampilkannya di teks, salin dulu ke satu nilai, mis. <code>pengaliKini = tingkat[kesulitan].pengali</code> lalu tulis <code>{pengaliKini}</code>.</li>
+      <li>Saat <b>Ekspor</b>, buka <b>Ekspor sebagian</b> lalu cabut bab atau tingkat yang tidak ikut. Isi cerita yang berbeda per versi ditulis di bab terpisah.</li>
+    </ol>
+    <pre>tawarkan tingkat.* "{@.label}" lalu ke Judul { kesulitan = @nama }</pre>
+  </details>
+
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="pr" data-a="dx">Tutup</button></div>
   </div>`, null);
 }

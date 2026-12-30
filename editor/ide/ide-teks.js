@@ -64,8 +64,71 @@ function ideWysSimpan(){
   if(!s||!A||A.t!=='p'||!w)return;
   const p=P(s,A.id);if(!p)return;
   p.content=ideWysKeTeks(w);
+  const th=document.getElementById('ide-taut');if(th)th.innerHTML=ideTautSisaHTML(p);
   clearTimeout(_ideSimT);_ideSimT=setTimeout(()=>{save();ideLive()},300);
 }
+
+/* ── Tautan [[Nama]] / [[teks->Nama]]: teksnya diganti label (dihapus bila sendirian di baris), pilihan dibuat (alur.js). ── */
+/* Isi editor diratakan jadi teks ('\n' di batas baris) plus posisi tiap simpul teks, agar bisa bekerja per baris. */
+function ideRata(w){
+  let teks='';const peta=[];
+  const putus=()=>{if(teks&&!teks.endsWith('\n'))teks+='\n'};
+  const jalan=n=>{
+    if(n.nodeType===3){peta.push({n,awal:teks.length});teks+=n.nodeValue;return}
+    if(n.nodeType!==1)return;
+    if(n.tagName==='BR'){teks+='\n';return}
+    const blok=/^(DIV|P|H2|H3|LI|UL|OL|BLOCKQUOTE)$/.test(n.tagName);
+    if(blok)putus();n.childNodes.forEach(jalan);if(blok)putus();
+  };
+  w.childNodes.forEach(jalan);
+  return{teks,peta};
+}
+const ideBarisDi=(teks,i)=>{const a=teks.lastIndexOf('\n',i-1)+1;let z=teks.indexOf('\n',i);if(z<0)z=teks.length;return{a,z}};
+function idePosisiTeks(r,i){for(let k=r.peta.length-1;k>=0;k--){const x=r.peta[k];if(x.awal<=i&&i<=x.awal+x.n.nodeValue.length)return[x.n,i-x.awal]}return null}
+function ideIndeksKursor(r,simpul,offset){
+  const x=r.peta.find(y=>y.n===simpul);if(x)return x.awal+offset;
+  const rg=document.createRange(),w=document.getElementById('wys');rg.setStart(simpul,offset);rg.collapse(true); /* kursor di batas elemen */
+  for(const y of r.peta){const p=document.createRange();p.setStart(y.n,0);p.collapse(true);if(rg.compareBoundaryPoints(Range.START_TO_START,p)<=0)return y.awal}
+  return w?r.teks.length:0;
+}
+/* Ganti rentang [dari,sampai) dengan teks ('' = hapus), lewat perintah edit agar Urungkan tetap bekerja. */
+function ideGantiRentang(r,dari,sampai,teks){
+  const a=idePosisiTeks(r,dari),z=idePosisiTeks(r,sampai);if(!a||!z)return false;
+  const rg=document.createRange();rg.setStart(a[0],a[1]);rg.setEnd(z[0],z[1]);
+  const sl=window.getSelection();sl.removeAllRanges();sl.addRange(rg);
+  const ok=teks?document.execCommand('insertText',false,teks):document.execCommand('delete');
+  if(!ok){rg.deleteContents();if(teks)rg.insertNode(document.createTextNode(teks));sl.collapseToEnd()}
+  return true;
+}
+function ideTautSelesai(s,hasil){
+  ideWysSimpan();save();idePilSegar();ideSegar();toast(alurPesanTaut(hasil));
+}
+function ideTautCek(){ /* dipanggil sesudah mengetik "]" */
+  const s=S(),A=ideAktif,w=document.getElementById('wys'),sl=window.getSelection();
+  if(!s||!A||A.t!=='p'||!w||!sl.rangeCount||!sl.isCollapsed||!w.contains(sl.anchorNode))return;
+  const p=P(s,A.id);if(!p)return;
+  const r=ideRata(w),i=ideIndeksKursor(r,sl.anchorNode,sl.anchorOffset),b=ideBarisDi(r.teks,i);
+  const m=r.teks.slice(b.a,i).match(/\[\[([^\[\]\n]{1,120}?)\]\]$/);if(!m)return;
+  const t=alurPisahTaut(m[1]);if(!t)return;
+  const dari=i-m[0].length,sendiri=!(r.teks.slice(b.a,dari)+r.teks.slice(i,b.z)).trim();
+  if(!ideGantiRentang(r,dari,i,sendiri?'':t.teks))return;
+  ideTautSelesai(s,[alurTautkan(s,p,t)]);
+}
+/* Tombol "Jadikan pilihan": semua [[…]] yang masih tertinggal (mis. diketik tidak berurutan atau dari impor). */
+function ideTautSemua(){
+  const s=S(),A=ideAktif,w=document.getElementById('wys');if(!s||!A||A.t!=='p'||!w)return;
+  const p=P(s,A.id);if(!p)return;
+  const semua=[];
+  for(let putaran=0,dari=0;putaran<500;putaran++){
+    const r=ideRata(w),cari=new RegExp(ALUR_TAUT.source,'g');cari.lastIndex=dari;
+    const m=cari.exec(r.teks);if(!m)break;
+    const b=ideBarisDi(r.teks,m.index),o=alurOlahBaris(r.teks.slice(b.a,b.z));
+    if(!o.tautan.length||!ideGantiRentang(r,b.a,b.z,o.hanya?'':o.teks)){dari=b.z+1;continue}
+    o.tautan.forEach(t=>semua.push(alurTautkan(s,p,t)));
+  }
+  if(semua.length)ideTautSelesai(s,semua);else toast('Tidak ada [[…]] yang bisa dibaca.');
+}
+const ideTautSisaHTML=p=>alurAdaTaut(p.content)?`<p class="ide-hint ide-taut">Ada <code>[[…]]</code> yang belum jadi pilihan. <button type="button" class="sm" data-a="ide-tautkan">Jadikan pilihan</button></p>`:'';
 
 /* ── Toolbar ── */
 function ideToolbarHTML(){
@@ -122,8 +185,10 @@ function ideLabelTujuan(s,to){
   return '→ '+p.title+(b?' ('+b.title+')':'');
 }
 function idePilGalat(s,c){
-  try{const kn=collectKnown(s),ids=titleIds(s);parseSyarat(c.syarat,kn);parseEfek(c.efek,kn,ids)}catch(e){return e.message}
-  return '';
+  const kn=collectKnown(s),ids=titleIds(s),out=[];
+  try{parseSyarat(c.syarat,kn)}catch(e){out.push('Syarat: '+galatSingkat(s,e.message))}
+  try{parseEfek(c.efek,kn,ids)}catch(e){out.push('Efek: '+galatSingkat(s,e.message))}
+  return out.join('\n');
 }
 function idePilHTML(s,p){
   if(!p.choices.length)return `<p class="ide-hint">Belum ada pilihan. Bagian tanpa pilihan menjadi akhir cerita.</p>`;
@@ -136,8 +201,10 @@ function idePilHTML(s,p){
       `<button type="button" class="sm" data-a="ide-pil-baru" data-id="${i}" title="Buat bagian tujuan baru">+ Bagian</button></div>`+
       `<div class="tjp" hidden></div>`+
       `<details${c.syarat||c.efek||g?' open':''}><summary>Syarat dan efek</summary>`+
-      `<input class="pil-s" data-i="${i}" data-tanpa-live value="${esc(c.syarat||'')}" placeholder="Syarat: punya kunci, emas >= 10" autocomplete="off">`+
-      `<input class="pil-e" data-i="${i}" data-tanpa-live value="${esc(c.efek||'')}" placeholder="Efek: emas + 5; ambil kunci" autocomplete="off">`+
+      `<div class="fm-label"><span>Syarat (boleh kosong)</span>${fmTombol('s:'+i,'Susun syarat lewat formulir')}</div>`+
+      `<input class="pil-s" aria-label="Syarat" data-i="${i}" data-tanpa-live value="${esc(c.syarat||'')}" placeholder="Syarat: punya kunci, emas >= 10" autocomplete="off">`+
+      `<div class="fm-label"><span>Efek (boleh kosong)</span>${fmTombol('e:'+i,'Susun efek lewat formulir')}</div>`+
+      `<input class="pil-e" aria-label="Efek" data-i="${i}" data-tanpa-live value="${esc(c.efek||'')}" placeholder="Efek: emas + 5; ambil kunci" autocomplete="off">`+
       `<div class="ide-err" data-gl="${i}">${esc(g)}</div></details></div>`;
   }).join('');
 }
@@ -147,17 +214,36 @@ function idePilSegar(){
   h.innerHTML=idePilHTML(s,p);
 }
 
+/* Panel komik tanpa menghafal tulisannya: pilih gambar, barisnya ditambahkan di akhir teks bagian. */
+function ideKomikPanelPilih(s){
+  const ids=Object.keys(daftarAset(s)).filter(id=>String((entriCerita(s,id)||{}).tipe||'').startsWith('image/'));
+  if(!ids.length){warn('Belum ada gambar. Tambahkan dulu lewat + Baru → Aset.');return}
+  dlg(`<h2>Gambar panel baru</h2><div class="gbr-grid">${ids.map(id=>`<button type="button" class="gbr-it" data-a="ide-komik-pilih" data-id="${esc(id)}" title="${esc(id)}"><img alt="" data-aset="${esc(id)}"><span>${esc(id)}</span></button>`).join('')}</div><div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" data-a="dx">Batal</button></div>`);
+  D.querySelectorAll('img[data-aset]').forEach(el=>{try{applyAset(el,s.id,el.dataset.aset,'img')}catch(_){}});
+}
+function ideKomikPanelTambah(s,p,id){
+  D.close();if(!p)return;
+  const isi=String(p.content||'').replace(/\s+$/,'');
+  p.content=(isi?isi+'\n\n':'')+'[panel: '+id+']\n';
+  save();ideEditorRender();ideSegar();
+  toast('Panel "'+id+'" ditambahkan. Tulis ucapannya di bawah baris itu.');
+}
+
 function ideTeksHTML(s,p){
   return ideToolbarHTML()+
     `<div id="wys" class="wys" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Isi cerita" data-ph="Tulis ceritamu di sini…" spellcheck="true"></div>`+
+    (modeBagian(s,p)==='komik'?`<p><button type="button" class="sm" data-a="ide-komik-panel">🖼 + Panel komik</button></p><p class="ide-hint">Komik: tiap panel diawali baris <code>[panel: nama_gambar]</code>; tulis ucapan di bawahnya ("Nama: ucapan" jadi balon bernama).</p>`:'')+
+    `<p class="ide-hint">Ketik <code>[[Nama]]</code> atau <code>[[teks-&gt;Nama]]</code>: pilihan dan bagian tujuannya dibuat otomatis.</p>`+
+    `<div id="ide-taut">${ideTautSisaHTML(p)}</div>`+
     `<div class="ide-sec"><span>Pilihan</span><button type="button" class="sm" data-a="ide-pil-tambah">+ Pilihan</button></div>`+
-    `<p class="ide-hint">Pembaca memilih salah satu pilihan untuk berpindah bagian. Syarat dan efek memakai bahasa skrip (lihat Panduan).</p>`+
+    `<p class="ide-hint">Pembaca memilih salah satu pilihan untuk berpindah bagian. Syarat dan efek bisa disusun lewat tombol 🧩 Formulir, tanpa menulis kode.</p>`+
     `<div id="ide-pils">${idePilHTML(s,p)}</div>`+
     `<details class="masuk"${p.masuk?' open':''}><summary>Saat bagian ini dibuka (efek otomatis)</summary>`+
-    `<input id="ide-masuk" data-tanpa-live value="${esc(p.masuk||'')}" placeholder="Efek: nyawa - 1; ambil kunci" autocomplete="off">`+
+    `<div class="fm-label"><span>Efek</span>${fmTombol('m','Susun efek saat dibuka lewat formulir')}</div>`+
+    `<input id="ide-masuk" aria-label="Efek saat dibuka" data-tanpa-live value="${esc(p.masuk||'')}" placeholder="Efek: nyawa - 1; ambil kunci" autocomplete="off">`+
     `<div class="ide-err" id="ide-masuk-g">${esc(ideMasukGalat(s,p))}</div></details>`;
 }
-function ideMasukGalat(s,p){try{parseEfek(p.masuk||'',collectKnown(s),titleIds(s))}catch(e){return e.message}return ''}
+function ideMasukGalat(s,p){try{parseEfek(p.masuk||'',collectKnown(s),titleIds(s))}catch(e){return galatSingkat(s,e.message)}return ''}
 function ideTeksPasang(s,p){
   const w=document.getElementById('wys');if(!w||!p)return;
   w.innerHTML=sanitizeHTML(p.content||'');
@@ -170,7 +256,7 @@ document.addEventListener('selectionchange',()=>{
 });
 document.addEventListener('input',e=>{
   const t=e.target;if(!t||!t.closest)return;
-  if(t.id==='wys'){ideWysSimpan();return}
+  if(t.id==='wys'){ideWysSimpan();if(!e.isComposing&&/^insert/.test(e.inputType||'insert')&&(e.data==null||e.data.includes(']')))ideTautCek();return}
   const s=S(),A=ideAktif;if(!s||!A||A.t!=='p')return;
   const p=P(s,A.id);if(!p)return;
   if(t.id==='ide-masuk'){p.masuk=t.value.trim();const g=document.getElementById('ide-masuk-g');if(g)g.textContent=ideMasukGalat(s,p);clearTimeout(_ideSimT);_ideSimT=setTimeout(()=>{save();ideLive()},300);return}
@@ -190,10 +276,20 @@ document.addEventListener('focusout',e=>{
   const p=P(s,A.id),c=p&&p.choices[+t.dataset.i];if(!c)return;
   if(!t.value.trim()&&c.to&&P(s,c.to)){c.text=P(s,c.to).title;t.value=c.text;save()}
 });
-/* Tempel sebagai teks biasa (tanpa gaya dari situs lain). */
+document.addEventListener('compositionend',e=>{if(e.target&&e.target.id==='wys')setTimeout(ideTautCek,0)});
+/* Tempel sebagai teks biasa (tanpa gaya dari situs lain). [[…]] di teks tempelan langsung jadi pilihan. */
 document.addEventListener('paste',e=>{
-  const t=e.target;if(!t||t.id!=='wys')return;
+  const w=e.target&&e.target.closest?e.target.closest('#wys'):null;if(!w)return;
   e.preventDefault();
   const x=(e.clipboardData||window.clipboardData).getData('text/plain');
-  document.execCommand('insertText',false,x);
+  const s=S(),A=ideAktif,p=s&&A&&A.t==='p'?P(s,A.id):null,sl=window.getSelection();
+  if(!p||!sl.rangeCount||!alurAdaTaut(x)){document.execCommand('insertText',false,x);return}
+  /* Teks di baris yang sama, sebelum dan sesudah tempat tempel: baris tautan hanya dibuang bila berdiri sendiri. */
+  const rg=sl.getRangeAt(0),r=ideRata(w),i=ideIndeksKursor(r,rg.startContainer,rg.startOffset),j=ideIndeksKursor(r,rg.endContainer,rg.endOffset);
+  const depan=r.teks.slice(ideBarisDi(r.teks,i).a,i).trim(),belakang=r.teks.slice(j,ideBarisDi(r.teks,j).z).trim();
+  const baris=x.replace(/\r\n?/g,'\n').split('\n'),tautan=[],keluar=[];
+  baris.forEach((b,n)=>{const o=alurOlahBaris(b);tautan.push(...o.tautan);if(o.hanya&&!(n===0&&depan)&&!(n===baris.length-1&&belakang))return;keluar.push(o.teks)});
+  const teks=keluar.join('\n');
+  if(teks)document.execCommand('insertText',false,teks);else if(!sl.isCollapsed)document.execCommand('delete');
+  if(tautan.length)ideTautSelesai(s,tautan.map(t=>alurTautkan(s,p,t)));
 });

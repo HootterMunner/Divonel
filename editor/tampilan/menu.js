@@ -17,6 +17,7 @@ function loginInfo(){
 }
 
 function loginBtnHTML(){
+  if(desktop) return '';   // aplikasi Windows: tanpa akun cloud (penggantinya folder + GitHub)
   const u = loginInfo();
   return `<button type="button" class="btn-user rb-user" data-a="login"` +
     (u.title ? ` title="${u.title}"` : '') +
@@ -38,13 +39,13 @@ function menuItems(id){
       { sep:1 },
       { label:'📚 Pustaka',         a:'pustaka' },
       { label:'⬇ Ekspor…',         a:'exp', id: s ? s.id : '' },
+      ...dkMenu(s ? s.id : ''),
       { sep:1 },
       { h:'Tukar teks' },
       { label:'📋 Salin bagian ini sebagai teks', a:'ide-tt-salin', dis: !(A && (A.t==='p'||A.t==='f'||A.t==='k')) },
       { label:'📥 Tempel bagian dari teks…',      a:'ide-tt-tempel', dis: !(A && (A.t==='p'||A.t==='f'||A.t==='k')) },
       { label:'📋 Ringkasan cerita sebagai teks', a:'ide-tt-ringkas', dis: !s },
-      { sep:1 },
-      { label:'☁ Cloud',           a:'cloud' }
+      ...(desktop ? [] : [{ sep:1 }, { label:'☁ Cloud', a:'cloud' }])
     ];
     case 'edit': return [
       { label:'↶ Urungkan',   a:'undo', k:'Ctrl+Z' },
@@ -78,7 +79,7 @@ function menuItems(id){
         { h:'Tampilan' }, v('main','Main / Editor'), v('map','Peta / Map'),
         { label:'▶ Play (pratinjau)', a:'ide-panel', id:'play' },
         { label:'ℹ Info bagian',      a:'ide-panel', id:'info' },
-        { sep:1 }, { h:'Akun' }, { label: loginInfo().label, a:'login' },
+        ...(desktop ? [] : [{ sep:1 }, { h:'Akun' }, { label: loginInfo().label, a:'login' }]),
         { sep:1 }, { h:'File' },       ...menuItems('file').slice(1),
         { sep:1 }, { h:'Edit' },       ...menuItems('edit'),
         { sep:1 }, { h:'Pengaturan' }, ...menuItems('pengaturan')

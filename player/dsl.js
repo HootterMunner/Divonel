@@ -5,7 +5,7 @@ let eng=null,kaitScene=null; /* kait perpindahan scene: diisi editor (lihat blok
 /* Ekspresi dan nilai: lihat dsl-ekspresi.js. */
 function titleIds(s){const m=new Map();s.passages.forEach(p=>{const k=p.title.trim().toLowerCase();if(!m.has(k))m.set(k,p.id)});return m}
 function collectKnown(s){
-  const k=new Set(),add=t=>pre(String(t||'')).split(/[\n;]+/).forEach(x=>{x=x.trim();if(/^(ambil|buang|pergi ke|if|else|teks|selama|ulang|saat|pancar|tunggu|hapus|untuk|salin|tawarkan)\s/i.test(x)||/^(\}|\/\/)/.test(x))return;const m=x.match(/^([^+\-*\/=]+?)\s*(\+|-|\*|\/|=)/);if(m)k.add(m[1].trim())});
+  const k=new Set(),add=t=>pre(String(t||'')).split(/[\n;]+/).forEach(x=>{x=x.trim();if(/^(ambil|buang|pergi ke|if|else|teks|selama|ulang|saat|pancar|tunggu|hapus|untuk|salin|tawarkan|kabari(?=\s+[^=+\-*\/\s]))\s/i.test(x)||/^(\}|\/\/)/.test(x))return;const m=x.match(/^([^+\-*\/=]+?)\s*(\+|-|\*|\/|=)/);if(m)k.add(m[1].trim())});
   ['_tick','_epoch','_jam','_hari','_lalu'].forEach(n=>k.add(n)); // nilai bawaan mesin (detak dan waktu nyata)
   add(s.awal);(s.files||[]).forEach(f=>add(pisah(f.code).kode));s.passages.forEach(p=>{add(p.masuk);add(p.kode);p.choices.forEach(c=>add(c.efek))});return k;
 }
@@ -26,6 +26,15 @@ function parseSyarat(str,known){
   });
   return items.length===1?items[0]:{dan:items};
 }
+/* kabari teks biasa · kabari "teks" · kabari "judul", "teks" → {kabar, judul?} */
+function parseKabar(sisa){
+  let judul='',teks=sisa;
+  if(sisa.includes('"')){const a=sisa.match(/^"([^"]*)"(?:\s*,\s*"([^"]*)")?$/);
+    if(!a)throw new Error('kabari tidak dimengerti. Tulis: kabari "pesan" atau kabari "judul", "pesan" (pesan tidak boleh berisi ; atau tanda kutip)');
+    if(a[2]!==undefined){judul=a[1];teks=a[2]}else teks=a[1]}
+  if(!teks.trim())throw new Error('kabari butuh pesan, mis. kabari "Skill baru diperoleh"');
+  return judul.trim()?{kabar:teks,judul}:{kabar:teks};
+}
 function parseEfek(str,known,ids,dalam){str=pre(str);
   if(!dalam&&/(^|[\n;])\s*(selama\s|ulang\s*\(|untuk\s+setiap\s)[^\n;]*\{/i.test(str)){const r=parseKode(str,known,ids,{});if(r.teks.length)throw new Error('teks tidak bisa dipakai di kolom efek. Pakai tab Kode');return r.efek.length?r.efek:undefined}
   const out=[];
@@ -37,6 +46,7 @@ function parseEfek(str,known,ids,dalam){str=pre(str);
     else if(m=x.match(/^buang\s+(.+)$/i))out.push({buang:parseItem(m[1])});
     else if(m=x.match(/^pancar\s+(.+)$/i)){const n=m[1].trim().replace(/^"(.*)"$/,'$1').trim().replace(/\s+/g,' ');if(!n)throw new Error('pancar butuh nama peristiwa, mis. pancar pesta');out.push({pancar:n.toLowerCase()})}
     else if(m=x.match(/^tunggu\s+(.+)$/i))out.push({tunggu:parseNilai(m[1],known)});
+    else if(m=x.match(/^kabari\s+(?![=+\-*\/])(.+)$/i))out.push(parseKabar(m[1].trim()));
     else if(m=x.match(/^hapus\s+(.+)$/i))out.push({hapus:parseJalur(m[1],known)});
     else if(m=x.match(/^salin\s+(.+?)\s+ke\s+(.+)$/i))out.push({salin:{dari:parseJalur(m[1],known),ke:parseJalur(m[2],known)}});
     else if(m=x.match(/^pergi ke\s+(.+)$/i)){const id=ids.get(m[1].trim().toLowerCase());if(!id)throw new Error(`Bagian "${m[1].trim()}" tidak ditemukan`);out.push({pergi:id})}
@@ -109,12 +119,12 @@ function parseKode(src,known,ids,fn0){
         if(!mj)throw new Error('tawarkan tidak dimengerti. Bentuk: tawarkan daftar.* [jika syarat] [buka syarat] [utamakan hitungan] [maks 4] "Label {@.isian}" [terkunci "Alasan"] lalu { efek } — contoh: tawarkan tempat.* jika @.buka == 1 utamakan @.dekat maks 4 "Ke {@.nama}"');
         const g={pola:parseJalur(mj[1],known),label:mj[6]};
         if(mj[2])g.syarat=kond(mj[2]);if(mj[3])g.buka=kond(mj[3]);if(mj[4])g.utamakan=parseNilai(mj[4],known);if(mj[5])g.maks=+mj[5];if(mj[7]!==undefined)g.alasan=mj[7];
-        if(mj[8]){const id=ids.get(mj[8].trim().toLowerCase());if(!id)throw new Error(`Bagian "${mj[6].trim()}" tidak ditemukan`);g.ke=id}
+        if(mj[8]){const id=ids.get(mj[8].trim().toLowerCase());if(!id)throw new Error(`Bagian "${mj[8].trim()}" tidak ditemukan`);g.ke=id}
         if(T[i]==='{'){i++;const mk=blok(false);i++;if(mk.length)g.efek=mk}
         tawar.push(g)}
       else if(m=t.match(/^if\s+(.+)$/i))out.push(cab(m[1]));
       else if(m=t.match(/^teks\s+"(.*)"(?:\s+if\s+(.+))?$/i)){if(!top)throw new Error('teks "..." hanya boleh di luar if, ulang, dan selama. Pakai: teks "..." if syarat');teks.push({isi:m[1],jika:m[2]?kond(m[2]):undefined})}
-      else out.push(...(parseEfek(t.replace(/^([^+\-*\/=]+?)\s*([+\-*\/])=\s*/,'$1 $2 '),known,ids,true)||[]));
+      else out.push(...(parseEfek(/^kabari\s+"/i.test(t)?t:t.replace(/^([^+\-*\/=]+?)\s*([+\-*\/])=\s*/,'$1 $2 '),known,ids,true)||[]));
     }
     if(!top)throw new Error('Ada { yang belum ditutup dengan }');return out};
   const cab=c=>{if(T[i]!=='{')throw new Error(`Setelah "if ${c}" harus ada {`);i++;
@@ -135,24 +145,26 @@ function parseAwal(str){str=pre(str);
   return o;
 }
 function bangun(s){
-  const known=collectKnown(s),ids=titleIds(s),masalah=[];
-  const ex=(fn,l)=>{try{return fn()}catch(e){masalah.push(l+': '+e.message)}};
+  const known=collectKnown(s),ids=titleIds(s),masalah=[],galat=[];
+  /* galat = masalah yang sama, tetapi terstruktur (di = tempatnya) untuk tombol "Lompat ke sana" di editor. */
+  const ex=(fn,l,di)=>{try{return fn()}catch(e){masalah.push(l+': '+e.message);galat.push({di,pesan:e.message})}};
   const scene={};
   s.passages.forEach(p=>{
     const l=`Bagian "${p.title}"`;
     scene[p.id]={jenis:'teks',judul:p.title,isi:preT(p.content||'').split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean),
-      saatMasuk:ex(()=>parseEfek(p.masuk,known,ids),l+' (saat dibuka)'),
-      pilihan:p.choices.map(c=>{const ke=c.to&&s.passages.some(x=>x.id===c.to)?c.to:undefined,lb=`${l}, pilihan "${c.text}"`;
-        return{label:c.text,ke,syarat:ex(()=>parseSyarat(c.syarat,known),lb),efek:ex(()=>parseEfek(c.efek,known,ids),lb)}}).filter(c=>c.ke||c.efek)};
+      saatMasuk:ex(()=>parseEfek(p.masuk,known,ids),l+' (saat dibuka)',{jenis:'masuk',p:p.id}),
+      pilihan:p.choices.map((c,i)=>{const ke=c.to&&s.passages.some(x=>x.id===c.to)?c.to:undefined,lb=`${l}, pilihan "${c.text}"`;
+        return{label:c.text,ke,syarat:ex(()=>parseSyarat(c.syarat,known),lb,{jenis:'syarat',p:p.id,i}),efek:ex(()=>parseEfek(c.efek,known,ids),lb,{jenis:'efek',p:p.id,i})}}).filter(c=>c.ke||c.efek)};
   });
   const aturan=[],aturanAda=new Set();
-  const LIB=ex(()=>pustaka(s),'Skrip bersama')||{fn:{},js:''};s.passages.forEach(p=>{const kd=ex(()=>parseKode(komposisi(s,p).kode,known,ids,LIB.fn),`Bagian "${p.title}" (kode)`);if(!kd)return;const sc=scene[p.id];
+  const LIB=ex(()=>pustaka(s),'Skrip bersama',{jenis:'bersama'})||{fn:{},js:''};s.passages.forEach(p=>{const kd=ex(()=>parseKode(komposisi(s,p).kode,known,ids,LIB.fn),`Bagian "${p.title}" (kode)`,{jenis:'kode',p:p.id});if(!kd)return;const sc=scene[p.id];
     kd.aturan.forEach(r=>{const k=JSON.stringify(r);if(!aturanAda.has(k)){aturanAda.add(k);aturan.push(r)}});
     if(kd.tawar&&kd.tawar.length)sc.pilihanDari=kd.tawar;
     if(kd.teks.length)sc.isi=[...sc.isi,...kd.teks.map(t=>t.jika?t:t.isi)];
     if(kd.efek.length)sc.saatMasuk=[...(sc.saatMasuk||[]),...kd.efek]});
-  const st=s.passages.find(p=>p.start);let awal={};
-  ex(()=>{awal=parseAwal(s.awal)},'Nilai awal');
+  /* s.mulaiUji hanya ada di salinan pratinjau editor ("Uji dari sini"): main dari bagian itu tanpa memindahkan tanda awal. */
+  const st=s.passages.find(p=>p.id===s.mulaiUji)||s.passages.find(p=>p.start);let awal={};
+  ex(()=>{awal=parseAwal(s.awal)},'Nilai awal',{jenis:'awal'});
   const cerita={mulai:st?st.id:'',scene};
   if(aturan.length)cerita.aturan=aturan;
   if(typeof awal.benih==='number'||typeof awal.benih==='string')cerita.benih=awal.benih; /* "benih = 42" di Nilai awal: acak bisa diulang persis */
@@ -163,7 +175,7 @@ function bangun(s){
     for(const k of Object.keys(awal)){if(pilih.has(k.split('.')[0]))tetap[k]=awal[k];else sisa[k]=awal[k]}
     awal=sisa;
   }
-  return{cerita,awal,tetap,masalah};
+  return{cerita,awal,tetap,masalah,galat};
 }
 function mulaiMain(s){
   const b=bangun(s);eng={hist:[],err:b.masalah};
