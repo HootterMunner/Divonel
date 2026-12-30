@@ -71,7 +71,15 @@ jobs:
       - name: Terbitkan di Releases
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        run: >
-          gh release create "$TAG" Divonel.exe --repo "$GITHUB_REPOSITORY" --title "Divonel $TAG"
-          --notes "Aplikasi Windows portable, tidak perlu dipasang. Buat folder, mis. D:\Divonel, taruh Divonel.exe di situ, lalu jalankan. Data aplikasi disimpan di folder DivonelData di sebelahnya (pindahkan keduanya bersama). Butuh WebView2 (sudah ada di Windows 11 dan Windows 10 terbaru). Windows mungkin menampilkan peringatan karena berkas belum ditandatangani: pilih More info, lalu Run anyway."
+          CATATAN: >-
+            Aplikasi Windows portable, tidak perlu dipasang. Buat folder, mis. D:\Divonel, taruh Divonel.exe di situ, lalu jalankan. Data aplikasi disimpan di folder DivonelData di sebelahnya (pindahkan keduanya bersama). Butuh WebView2 (sudah ada di Windows 11 dan Windows 10 terbaru). Windows mungkin menampilkan peringatan karena berkas belum ditandatangani: pilih More info, lalu Run anyway.
+        # Release bisa sudah dibuat pemilik lewat situs GitHub (itu yang membuat tag-nya): cukup tambahkan .exe.
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" Divonel.exe --clobber
+            if [ -z "$(gh release view "$TAG" --json body -q .body)" ]; then gh release edit "$TAG" --notes "$CATATAN"; fi
+          else
+            gh release create "$TAG" Divonel.exe --title "Divonel $TAG" --notes "$CATATAN"
+          fi

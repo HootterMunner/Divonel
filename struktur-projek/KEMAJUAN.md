@@ -89,12 +89,13 @@ Hambatan yang ditemukan dan **sudah dibetulkan**:
 - [x] Masuk / Simpan ke GitHub / Ambil dari GitHub / Keluar; token di Windows Credential Manager
 - [x] Perubahan di dua sisi: berhenti dan tanya; tidak ada push paksa
 
-### H. Penutupan v1.0 — SELESAI (2026-12-31)
+### H. Penutupan v1.0 — SELESAI kecuali tag (2026-12-31)
 - [x] Cadangan lengkap pulang-pergi (cerita, aset, layar, tema) — `uji-tutup.mjs`
 - [x] Simpan/muat setelah muat ulang, audio setelah ketukan pertama, layar penuh, menu di semua mode
 - [x] Perbarui "Cara membuat game", PETA.md, serah terima
 - [x] Aturan beku di PETA.md
-- [x] Tandai v1.0.0 (cabang `v1.0`), zip, laporan akhir + daftar cek HP asli dan Windows
+- [x] Zip, laporan akhir + daftar cek HP asli dan Windows
+- [ ] Tag `v1.0.0`: dibuat pemilik lewat GitHub › Releases › Draft a new release, target cabang `v1.0` (kirim tag dari sesi Claude ditolak, HTTP 403). Tag itu memicu build, uji, dan penerbitan .exe.
 
 ## Keputusan kecil (bawaan yang dipilih)
 
