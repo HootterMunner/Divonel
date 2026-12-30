@@ -10,7 +10,7 @@
   "app": {
     "withGlobalTauri": true,
     "windows": [
-      { "label": "main", "title": "Divonel", "width": 1280, "height": 800, "minWidth": 360, "minHeight": 480, "dragDropEnabled": false }
+      { "label": "main", "create": false, "title": "Divonel", "width": 1280, "height": 800, "minWidth": 360, "minHeight": 480, "dragDropEnabled": false }
     ],
     "security": {
       "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost blob: data:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'",

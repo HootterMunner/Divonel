@@ -89,6 +89,7 @@ function tiruan(){
     ubah:(f,n,t)=>disk.set(f+'|'+n,enc(t)),
     daftar:f=>[...disk.keys()].filter(k=>k.startsWith(f+'|')).map(k=>k.slice(f.length+1)).sort()};
   const perintah={
+    lokasi_data:()=>({folder:'D:/Divonel/DivonelData',portabel:true}),
     pilih_folder:()=>T.pilih,
     baca:({folder,nama})=>disk.has(folder+'|'+nama)?b64(disk.get(folder+'|'+nama)):null,
     tulis:({folder,nama,isi})=>{disk.set(folder+'|'+nama,dari(isi))},
@@ -117,6 +118,7 @@ await e(()=>{diPustaka=true;render()});
 ok('Kartu cerita: diperingatkan belum disimpan ke folder',(await p.locator('.card').first().textContent()).includes('Belum disimpan ke folder'));
 await p.click('[data-a=dk-proyek]');await tunggu(400);
 await p.click('dialog [data-a=dk-folder]');await tunggu();
+ok('Dialog: menunjukkan tempat data aplikasi (bukan C:)',await e(()=>D.textContent.includes('Data aplikasi: D:/Divonel/DivonelData')&&!D.textContent.includes('drive C:')));
 let r=await e(f=>({d:__tiruan.daftar(f),p:!!__tiruan.baca(f,'proyek.json')}),F);
 ok('Folder: berisi proyek.json dan lima aset',r.p&&r.d.filter(n=>n.startsWith('aset/')).length===5,JSON.stringify(r.d));
 await p.click('dialog [data-a=dx]');

@@ -29,6 +29,8 @@ async function dkIsiDialog(id,pesan,salah){
       ?`<p class="sub" style="overflow-wrap:anywhere">${esc(set.repo)} · cabang ${esc(set.cabang)}</p><div class="row" style="flex-wrap:wrap"><button class="pr" data-a="dk-gh-simpan" data-id="${id}">Simpan ke GitHub</button><button data-a="dk-gh-ambil" data-id="${id}">Ambil dari GitHub</button><button data-a="dk-gh-keluar" data-id="${id}">Keluar</button></div>`
       :dkIsian(set&&set.repo,set&&set.cabang)+`<div class="row"><button class="pr" data-a="dk-gh-masuk" data-id="${id}">Masuk</button></div>`);
   }
+  const data=await dkPanggil('lokasi_data').catch(()=>null);
+  if(data)isi+=`<p class="sub" style="margin-top:14px;overflow-wrap:anywhere">Data aplikasi: ${esc(data.folder)}</p>`+(data.portabel?'':'<p class="ide-err">⚠ Folder tempat Divonel.exe tidak bisa ditulis, jadi data masuk ke drive C:. Pindahkan Divonel.exe ke folder biasa, mis. D:\\Divonel.</p>');
   if(pesan)isi+=`<p class="${salah?'ide-err':'ide-ok'}" id="dk-pesan">${esc(pesan)}</p>`;
   if(document.getElementById('dk-isi')===h&&dkDialogId===id)h.innerHTML=isi;
 }

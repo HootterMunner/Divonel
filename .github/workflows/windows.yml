@@ -27,14 +27,23 @@ jobs:
       - name: Tes bagian Rust
         working-directory: desktop/src-tauri
         run: cargo test --release -- --include-ignored
-      - name: Bangun .exe
+      - name: Bangun .exe uji (dengan port debug)
         working-directory: desktop
-        run: npm run build
-      - name: Uji .exe yang sebenarnya
+        run: |
+          npm run build -- --features uji
+          copy src-tauri\target\release\Divonel.exe src-tauri\target\Divonel-uji.exe
+        shell: cmd
+      - name: Uji .exe yang sebenarnya, dijalankan dari D
         working-directory: desktop
         run: |
           npm install --no-save playwright-core@1
-          node uji-exe.mjs src-tauri/target/release/Divonel.exe
+          node uji-exe.mjs src-tauri/target/Divonel-uji.exe
+      - name: Bangun .exe yang dibagikan (tanpa port debug)
+        working-directory: desktop
+        run: npm run build
+      - name: Uji .exe yang dibagikan
+        working-directory: desktop
+        run: node uji-exe.mjs src-tauri/target/release/Divonel.exe --polos
       - name: Ukuran
         shell: pwsh
         run: '"Divonel.exe: {0:N1} MB" -f ((Get-Item desktop/src-tauri/target/release/Divonel.exe).Length / 1MB) | Tee-Object -Append $env:GITHUB_STEP_SUMMARY'

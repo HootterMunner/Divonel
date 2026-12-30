@@ -9,6 +9,10 @@ license = "MIT"
 name = "Divonel"
 path = "src/main.rs"
 
+[features]
+# hanya untuk uji di GitHub Actions: membuka port debug. .exe yang dibagikan dibangun TANPA ini.
+uji = []
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

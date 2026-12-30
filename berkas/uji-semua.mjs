@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 const AKAR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TANPA_BROWSER = ['mesin', 'gempur'];
-const SEMUA = [...TANPA_BROWSER, 'ekspor', 'media', 'adegan', 'paket', 'tata', 'layar', 'layarsistem', 'tulis', 'alur', 'formulir', 'visual', 'desktop', 'ide'];
+const SEMUA = [...TANPA_BROWSER, 'ekspor', 'media', 'adegan', 'paket', 'tata', 'layar', 'layarsistem', 'tulis', 'alur', 'formulir', 'visual', 'desktop', 'tutup', 'ide'];
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.md': 'text/plain; charset=utf-8' };
 
 const arg = process.argv.slice(2), bendera = arg.filter(a => a.startsWith('--')), pilih = arg.filter(a => !a.startsWith('--'));
