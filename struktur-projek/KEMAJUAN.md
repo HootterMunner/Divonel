@@ -89,13 +89,13 @@ Hambatan yang ditemukan dan **sudah dibetulkan**:
 - [x] Masuk / Simpan ke GitHub / Ambil dari GitHub / Keluar; token di Windows Credential Manager
 - [x] Perubahan di dua sisi: berhenti dan tanya; tidak ada push paksa
 
-### H. Penutupan v1.0 — SELESAI kecuali tag (2026-12-31)
+### H. Penutupan v1.0 — SELESAI (2026-12-31)
 - [x] Cadangan lengkap pulang-pergi (cerita, aset, layar, tema) — `uji-tutup.mjs`
 - [x] Simpan/muat setelah muat ulang, audio setelah ketukan pertama, layar penuh, menu di semua mode
 - [x] Perbarui "Cara membuat game", PETA.md, serah terima
 - [x] Aturan beku di PETA.md
 - [x] Zip, laporan akhir + daftar cek HP asli dan Windows
-- [ ] Tag `v1.0.0`: dibuat pemilik lewat GitHub › Releases › Draft a new release, target cabang `v1.0` (kirim tag dari sesi Claude ditolak, HTTP 403). Tag itu memicu build, uji, dan penerbitan .exe.
+- [x] Tag `v1.0.0` dan Release dibuat pemilik (2026-12-31); `Divonel.exe` 3,3 MB terbit di halaman Releases.
 
 ## Keputusan kecil (bawaan yang dipilih)
 
@@ -134,7 +134,6 @@ Hambatan yang ditemukan dan **sudah dibetulkan**:
 ## Daftar tunggu (ditemukan, tidak menghalangi)
 
 - `.exe` belum ditandatangani (Windows menampilkan peringatan).
-- `LICENSE` terhapus dari repo pada commit "missing pustaka.js" (2026-11-27) padahal footer menautnya: tanyakan pemilik.
 
 - Daftar yang hanya satu halaman masih menampilkan baris "‹ Halaman 1 dari 1 ›" (skema belum punya "tampil bila").
 
@@ -152,7 +151,6 @@ Hambatan yang ditemukan dan **sudah dibetulkan**:
 
 ## Pertanyaan terbuka
 
-- Kembalikan berkas `LICENSE` (MIT)? Footer menautnya tetapi berkasnya tidak ada di repo.
 - Gabungkan cabang `v1.0` ke `main`? (`main` masih versi 2026-12-05.)
 
 ## Belum diuji
